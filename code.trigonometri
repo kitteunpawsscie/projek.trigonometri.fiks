@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minggu Malas Maruko & Gelombang Trigonometri</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body { font-family: 'Nunito', sans-serif; background: #3E2723; margin: 0; height: 100dvh; overflow: hidden; user-select: none; }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    .vn-app { height: 100dvh; max-height: 100dvh; }
+    @media (min-width: 640px) { .vn-app { height: 95dvh; max-height: 860px; } }
+    .btn-3d { box-shadow: 0 3px 0 #3E2723; transition: transform 0.08s, box-shadow 0.08s; }
+    .btn-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 #3E2723; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes marketBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-1.5deg); } 75% { transform: translateX(4px) rotate(1.5deg); } }
+    .anim-bob { animation: bob 2.2s ease-in-out infinite; }
+    .anim-market-bob { animation: marketBob 1.7s ease-in-out infinite; }
+    .anim-shake { animation: shake 0.22s ease-in-out infinite; }
+    input[type="range"].wave-slider { -webkit-appearance: none; appearance: none; height: 11px; background: #FDE68A; border: 2px solid #3E2723; border-radius: 999px; touch-action: pan-x; }
+    input[type="range"].wave-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #E63946; border: 2.5px solid #3E2723; cursor: pointer; }
+  </style>
+</head>
+<body class="flex items-center justify-center sm:p-4">
+  <div class="vn-app w-full max-w-md mx-auto bg-[#FFF8EB] sm:rounded-3xl sm:border-4 border-[#3E2723] flex flex-col overflow-hidden relative shadow-2xl">
+    <!-- Top HUD -->
+    <header class="shrink-0 bg-[#3E2723] text-[#FFF8EB] px-3 py-2 flex items-center justify-between border-b-4 border-[#E63946] z-30">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="hud-act" class="bg-[#E63946] text-white font-display text-[10px] px-2 py-0.5 rounded-full shrink-0">Hari 1</span>
+        <h1 class="font-display font-bold text-xs sm:text-sm text-[#FFD166] truncate">Minggu Malas Maruko</h1>
+      </div>
+      <div class="flex items-center gap-1.5 text-[10px] font-extrabold shrink-0">
+        <span class="bg-[#5C3D2E] text-[#FFD166] px-2 py-0.5 rounded-full border border-[#FFD166]/40">🍊 <span id="hud-mikan">0</span></span>
+        <button type="button" onclick="restartAll()" class="bg-[#FFD166] text-[#3E2723] px-2.5 py-0.5 rounded-full font-display font-bold cursor-pointer">↻ Ulang</button>
+      </div>
+    </header>
+
+    <!-- Upper Stage (53%) -->
+    <section class="relative h-[53%] min-h-0 overflow-y-auto overflow-x-hidden bg-[#FCEADE] flex flex-col">
+      <div id="bg-layer" class="absolute inset-0 w-full h-full pointer-events-none z-0"></div>
+
+      <!-- Scolding Overlay -->
+      <div id="scold-layer" style="display:none;" class="absolute inset-0 pointer-events-none z-10">
+        <div class="absolute inset-0 bg-gradient-to-t from-red-950/75 via-red-600/25 to-red-950/65"></div>
+        <svg class="w-full h-full" viewBox="0 0 400 300" preserveAspectRatio="none">
+          <polygon points="36,8 22,48 42,48 26,88 64,40 40,40" fill="#FFD166" stroke="#7F1D1D" stroke-width="2.5"/>
+          <polygon points="364,8 350,48 370,48 354,88 392,40 368,40" fill="#FFD166" stroke="#7F1D1D" stroke-width="2.5"/>
+          <text id="scold-title" x="200" y="28" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" fill="#FFD166" stroke="#7F1D1D" stroke-width="2">💢 MARUKO PEMALAS!! 💢</text>
+        </svg>
+      </div>
+
+      <!-- Curve Preview (No Answer Hints, Variable x) -->
+      <div id="eq-card" style="display:none;" class="relative mx-2.5 mt-2 bg-[#FFF8EB]/95 border-2 border-[#3E2723] rounded-2xl p-2 z-15 shadow pointer-events-none">
+        <div class="flex items-center justify-between mb-1">
+          <span id="eq-formula" class="font-display font-bold text-[11px] text-[#2A9D8F] bg-teal-50 px-2 py-0.5 rounded border border-teal-400">E(x) = 3 sin(2x°) + 5</span>
+          <span class="text-[9px] font-extrabold text-[#3E2723] bg-[#FFD166] px-1.5 py-0.5 rounded">Ilustrasi Gelombang</span>
+        </div>
+        <div class="w-full h-11 bg-white rounded-xl border border-[#3E2723]/30 overflow-hidden">
+          <canvas id="eq-canvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- Detailed Explanation Card -->
+      <div id="exp-card" style="display:none;" class="relative mx-2.5 my-auto bg-white border-2 border-[#3E2723] rounded-2xl p-2.5 z-20 shadow-lg">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="exp-badge" class="font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full border border-[#3E2723] bg-emerald-200 text-emerald-950">✅ BENAR!</span>
+          <span class="text-[9px] font-extrabold text-[#6D4C41] uppercase">Pembahasan Langkah Demi Langkah</span>
+        </div>
+        <div id="exp-wrong" style="display:none;" class="mb-1.5 bg-red-50 border border-red-300 rounded-xl p-2 text-[11px] font-bold text-red-900 leading-snug"></div>
+        <div id="exp-steps" class="bg-[#FFF8EB] border border-[#3E2723]/20 rounded-xl p-2 text-[11px] font-bold text-[#3E2723] leading-snug space-y-1"></div>
+      </div>
+
+      <!-- Character Stage -->
+      <div id="stage-char" class="relative z-10 flex-1 flex flex-col items-center justify-end pt-2 pb-1 px-2 pointer-events-none">
+        <div id="char-bubble" class="mb-1 bg-white border-2 border-[#3E2723] px-3 py-1 rounded-full text-[11px] font-extrabold text-[#3E2723] text-center max-w-[335px] shadow-xs">
+          Zzz... Kotatsu hangat memang surga dunia~
+        </div>
+        <div id="char-sprite" class="w-32 h-32 sm:w-36 sm:h-36 anim-bob"></div>
+      </div>
+
+      <!-- Mini-Game 1: Slider Kalibrasi Gelombang -->
+      <div id="mg1-panel" style="display:none;" class="relative z-20 w-full p-2.5 flex flex-col gap-1.5 bg-[#FFF8EB]/95">
+        <div class="flex items-center justify-between">
+          <span class="bg-[#2A9D8F] text-white font-display font-bold text-[10px] px-2.5 py-0.5 rounded-full">🎮 MINI-GAME 1 • SLIDER GELOMBANG</span>
+          <span class="text-[10px] font-extrabold text-[#E63946]">Samakan Kurva Putih ke Merah!</span>
+        </div>
+        <div class="relative w-full h-24 bg-[#1E293B] rounded-2xl border-2 border-[#3E2723] overflow-hidden">
+          <canvas id="mg1-canvas" class="w-full h-full block"></canvas>
+          <div id="mg1-label" class="absolute top-1.5 left-2 bg-white/95 px-2 py-0.5 rounded text-[10px] font-extrabold text-[#3E2723]">Kurva: y = 1 sin(1x°)</div>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5 bg-white p-2 rounded-2xl border-2 border-[#3E2723]/25">
+          <div>
+            <div class="flex justify-between text-[11px] font-extrabold text-[#3E2723]"><span>Amplitudo (A)</span><span id="mg1-a-val" class="text-[#E63946]">1</span></div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="stepMg1('a',-1)" class="btn-3d bg-[#FFD166] font-bold text-xs px-2 py-0.5 rounded border border-[#3E2723]">−</button>
+              <input type="range" id="mg1-a" min="1" max="5" value="1" oninput="drawMg1()" class="wave-slider w-full" />
+              <button type="button" onclick="stepMg1('a',1)" class="btn-3d bg-[#FFD166] font-bold text-xs px-2 py-0.5 rounded border border-[#3E2723]">+</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-extrabold text-[#3E2723]"><span>Frekuensi Sudut (k)</span><span id="mg1-b-val" class="text-[#2A9D8F]">1</span></div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="stepMg1('b',-1)" class="btn-3d bg-[#FFD166] font-bold text-xs px-2 py-0.5 rounded border border-[#3E2723]">−</button>
+              <input type="range" id="mg1-b" min="1" max="4" value="1" oninput="drawMg1()" class="wave-slider w-full" />
+              <button type="button" onclick="stepMg1('b',1)" class="btn-3d bg-[#FFD166] font-bold text-xs px-2 py-0.5 rounded border border-[#3E2723]">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini-Game 2: Tangkap Jeruk Mikan -->
+      <div id="mg2-panel" style="display:none;" class="relative z-20 w-full p-2.5 flex flex-col gap-1.5 bg-[#FFF8EB]/95">
+        <div class="flex items-center justify-between">
+          <span class="bg-[#E63946] text-white font-display font-bold text-[10px] px-2 py-0.5 rounded-full">🎮 MINI-GAME 2 • TANGKAP JERUK MIKAN</span>
+          <div class="flex items-center gap-1 text-[10px] font-extrabold text-[#3E2723]">
+            <span id="mg2-pts" class="bg-[#FFD166] px-2 py-0.5 rounded border border-[#3E2723]">🍊 Jeruk: 0</span>
+            <span id="mg2-sec" class="bg-white px-2 py-0.5 rounded border border-[#3E2723] text-[#E63946]">⏱ 15d</span>
+          </div>
+        </div>
+        <div class="relative w-full h-24 bg-[#E0F2FE] rounded-2xl border-2 border-[#3E2723] overflow-hidden">
+          <canvas id="mg2-canvas" class="w-full h-full block cursor-pointer"></canvas>
+          <div id="mg2-done" style="display:none;" class="absolute inset-0 bg-[#FFF8EB]/95 flex flex-col items-center justify-center p-2 text-center">
+            <h4 id="mg2-done-txt" class="font-display font-bold text-base text-[#2A9D8F]">Waktu Habis!</h4>
+            <p class="text-[11px] font-bold text-[#3E2723]">Jeruk ini bisa ditukar di Toko Permen! Tekan <b>Lanjut ▶</b></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-xl border border-[#3E2723]/25">
+          <button type="button" onclick="nudgeBasket(-14)" class="btn-3d bg-[#FFD166] text-[#3E2723] font-display font-bold text-xs px-2.5 py-1 rounded-lg border border-[#3E2723]">◀ Kiri</button>
+          <input type="range" id="mg2-pos" min="10" max="90" value="50" class="wave-slider w-full" />
+          <button type="button" onclick="nudgeBasket(14)" class="btn-3d bg-[#FFD166] text-[#3E2723] font-display font-bold text-xs px-2.5 py-1 rounded-lg border border-[#3E2723]">Kanan ▶</button>
+        </div>
+      </div>
+
+      <!-- Mini-Game Penutup: Toko Permen Dagashiya (Tamae & Hanawa Ikut!) -->
+      <div id="candy-panel" style="display:none;" class="relative z-20 w-full p-2 flex flex-col gap-1.5 bg-[#FFF8EB]/95">
+        <div class="flex items-center justify-between">
+          <span class="bg-[#D97706] text-white font-display font-bold text-[10px] px-2 py-0.5 rounded-full border border-[#3E2723]">🍬 DAGASHIYA • MARUKO, TAMAE & HANAWA</span>
+          <span class="bg-[#FFD166] text-[#3E2723] font-display font-bold text-[11px] px-2 py-0.5 rounded-full border-2 border-[#3E2723]">Stok: <span id="candy-mikan">0</span> 🍊</span>
+        </div>
+        <div id="candy-cast" class="w-full h-16 flex items-end justify-center gap-1 bg-amber-100/70 rounded-xl border border-[#3E2723]/20 py-0.5"></div>
+        <div id="candy-grid" class="grid grid-cols-2 gap-1.5"></div>
+        <div class="bg-white border-2 border-[#3E2723]/30 rounded-xl px-2.5 py-1 flex items-center justify-between gap-2">
+          <span class="text-[10px] font-extrabold text-[#6D4C41] shrink-0">🛍️ Kantong:</span>
+          <span id="candy-bag" class="text-[11px] font-extrabold text-[#3E2723] truncate">Belum ada permen</span>
+        </div>
+      </div>
+
+      <!-- Final Report Card -->
+      <div id="report-panel" style="display:none;" class="relative z-20 m-auto p-2.5 w-full">
+        <div id="report-box" class="bg-white border-4 border-[#3E2723] rounded-3xl p-3 text-center shadow-xl">
+          <span id="rep-badge" class="inline-block bg-[#FFD166] text-[#3E2723] font-display font-bold text-[10px] px-3 py-0.5 rounded-full border-2 border-[#3E2723] mb-1">KARTU RAPOR AKHIR</span>
+          <h2 id="rep-title" class="font-display font-bold text-base sm:text-lg text-[#2A9D8F] leading-tight">RANK S • JUARA KELAS</h2>
+          <div id="rep-art" class="w-16 h-16 mx-auto my-1"></div>
+          <div class="grid grid-cols-3 gap-1 my-1.5 text-[10px] font-extrabold text-[#3E2723]">
+            <div class="bg-[#FFF8EB] p-1.5 rounded-xl border border-[#3E2723]/25"><div class="text-[8px] text-[#6D4C41]">Hari 1</div><div id="rep-d1" class="text-[11px] text-[#2A9D8F]">6/6</div></div>
+            <div class="bg-[#FFF8EB] p-1.5 rounded-xl border border-[#3E2723]/25"><div class="text-[8px] text-[#6D4C41]">Hari 2</div><div id="rep-d2" class="text-[11px] text-[#E63946]">3/3</div></div>
+            <div class="bg-[#FFF8EB] p-1.5 rounded-xl border border-[#3E2723]/25"><div class="text-[8px] text-[#6D4C41]">Status</div><div id="rep-jajan" class="text-[10px] text-[#3E2723]">Lulus 100%</div></div>
+          </div>
+          <p id="rep-desc" class="text-[11px] font-bold text-[#3E2723] leading-snug"></p>
+        </div>
+      </div>
+
+      <!-- Kesimpulan Materi Fungsi Trigonometri (100% Derajat, Variabel x, Tanpa Pi) -->
+      <div id="summary-panel" style="display:none;" class="relative z-20 m-auto p-2.5 w-full">
+        <div class="bg-white border-4 border-[#3E2723] rounded-3xl p-3 shadow-xl text-[#3E2723]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="bg-[#2A9D8F] text-white font-display font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-[#3E2723]">📘 RANGKUMAN MATERI FASE F</span>
+            <span class="text-[10px] font-extrabold text-[#E63946]">Satuan Derajat (°)</span>
+          </div>
+          <h3 class="font-display font-bold text-sm text-[#3E2723] mb-1.5">Kesimpulan Materi Fungsi Trigonometri</h3>
+          <div class="space-y-1.5 text-[10.5px] font-bold leading-snug">
+            <div class="bg-[#FFF8EB] p-2 rounded-xl border border-[#3E2723]/25">
+              <div class="text-[#E63946] font-extrabold">1. Bentuk Umum Sinus & Kosinus (Derajat)</div>
+              <div><code>f(x) = A sin(k(x − c)°) + d</code> atau <code>f(x) = A cos(k(x − c)°) + d</code></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="bg-teal-50 p-2 rounded-xl border border-teal-300">
+                <div class="text-[#2A9D8F] font-extrabold">2. Amplitudo & Periode</div>
+                <div>• Amplitudo: <b>|A|</b><br>• Periode: <b>T = 360° / |k|</b></div>
+              </div>
+              <div class="bg-amber-50 p-2 rounded-xl border border-amber-300">
+                <div class="text-[#D97706] font-extrabold">3. Nilai Maks & Min</div>
+                <div>• Maksimum: <b>d + |A|</b><br>• Minimum: <b>d − |A|</b></div>
+              </div>
+            </div>
+            <div class="bg-[#FFF8EB] p-2 rounded-xl border border-[#3E2723]/25">
+              <div class="text-[#1D4ED8] font-extrabold">4. Pergeseran & Penerapan Kehidupan</div>
+              <div>• <b>c°</b> = geser horizontal (derajat), <b>d</b> = geser vertikal (garis tengah).<br>• Memodelkan bianglala, pasang-surut air laut, ayunan, dan sudut elevasi.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="start-overlay" class="absolute inset-0 bg-[#3E2723]/85 z-30 flex items-center justify-center p-3">
+        <div class="bg-[#FFF8EB] border-4 border-[#3E2723] rounded-3xl p-4 w-full text-center shadow-2xl">
+          <div id="start-art" class="w-24 h-24 mx-auto mb-1"></div>
+          <span class="inline-block bg-[#FFD166] text-[#3E2723] font-display font-bold text-[10px] px-3 py-0.5 rounded-full border-2 border-[#3E2723] mb-1.5">Matematika Lanjut Kelas 11 • Satuan Derajat (°)</span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-[#E63946] mb-1.5 leading-tight">Minggu Malas Maruko & Gelombang Trigonometri</h2>
+          <p class="text-xs font-bold text-[#5C3D2E] mb-3 leading-relaxed">Ikuti <b>2 Hari Belajar Maruko</b>: taklukkan <b>2 Mini-Game</b>, <b>Ulangan Kelas</b>, <b>Hukuman Pasar</b>, <b>Penerapan Sehari-hari</b>, <b>Toko Permen Dagashiya</b>, hingga <b>Kesimpulan & Ending OC Anggun</b>!</p>
+          <button type="button" onclick="startStory()" class="btn-3d w-full bg-[#E63946] hover:bg-red-600 text-white font-display font-bold text-base py-2.5 px-4 rounded-2xl border-2 border-[#3E2723] cursor-pointer">Mulai Belajar & Bermain ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Dialogue & Controls (47%) -->
+    <section class="h-[47%] shrink-0 bg-[#FFF8EB] border-t-4 border-[#3E2723] px-3.5 py-2.5 z-30 flex flex-col justify-between">
+      <div class="min-h-0 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-1 shrink-0">
+          <div id="sp-pill" class="inline-flex items-center gap-1.5 bg-[#E63946] text-white font-display font-bold text-xs px-3 py-0.5 rounded-xl border-2 border-[#3E2723] -mt-5">
+            <span id="sp-ico">😴</span><span id="sp-name">Maruko</span>
+          </div>
+          <span id="scene-tag" class="text-[10px] font-extrabold text-[#6D4C41] truncate max-w-[195px]">Hari 1 • Ruang Kotatsu</span>
+        </div>
+
+        <!-- Teacher Name Input for OC Ending -->
+        <div id="teacher-box" style="display:none;" class="shrink-0 mb-1 flex items-center gap-1 bg-[#FFD166]/45 border border-[#3E2723]/30 rounded-xl px-2 py-1">
+          <span class="text-[10px] font-extrabold text-[#3E2723] shrink-0">✏️ Guru:</span>
+          <input type="text" id="teacher-name" oninput="refreshTeacherMsg()" placeholder="Nama Bapak Guru" class="w-full bg-white text-[11px] font-bold text-[#3E2723] px-2 py-0.5 rounded-lg border border-[#3E2723]/40 focus:outline-none" />
+          <button type="button" onclick="refreshTeacherMsg()" class="shrink-0 bg-[#FFD166] text-[#3E2723] font-display font-bold text-[10px] px-2 py-0.5 rounded-lg border border-[#3E2723]">Update ✓</button>
+          <button type="button" id="btn-copy" onclick="copyClosingText()" class="shrink-0 bg-[#2A9D8F] text-white font-display font-bold text-[10px] px-2 py-0.5 rounded-lg border border-[#3E2723]">Salin 📋</button>
+        </div>
+
+        <div onclick="tapDialogue()" class="overflow-y-auto shrink-0 max-h-[96px] py-0.5 px-0.5 cursor-pointer">
+          <p id="dlg-text" class="text-[#3E2723] font-bold text-xs sm:text-[13px] leading-snug">Tekan "Mulai Belajar & Bermain ▶" untuk memulai cerita!</p>
+        </div>
+        <div id="opt-list" style="display:none;" class="overflow-y-auto flex-1 grid grid-cols-1 gap-1.5 mt-1 pr-0.5"></div>
+      </div>
+
+      <!-- Bottom Navigation Bar with Reliable Previous Button -->
+      <div class="shrink-0 flex items-center justify-between gap-1 pt-2 border-t-2 border-[#3E2723]/15">
+        <span id="hud-stat" class="text-[9.5px] font-extrabold text-[#6D4C41] truncate min-w-0">Hari 1: 0/6 • Hari 2: 0/3</span>
+        <div class="flex items-center gap-1.5 ml-auto shrink-0">
+          <button type="button" id="btn-prev" style="display:none;" onclick="prevStep()" class="btn-3d bg-[#E2E8F0] hover:bg-slate-300 text-[#3E2723] font-display font-bold text-xs px-2.5 py-1.5 rounded-xl border-2 border-[#3E2723] cursor-pointer">◀ Sebelumnya</button>
+          <button type="button" id="btn-skip" style="display:none;" onclick="finishMiniGame()" class="btn-3d bg-[#FFD166] text-[#3E2723] font-display font-bold text-xs px-2.5 py-1.5 rounded-xl border-2 border-[#3E2723] cursor-pointer">Lewati ▶</button>
+          <button type="button" id="btn-check" style="display:none;" onclick="verifyMg1()" class="btn-3d bg-[#E63946] text-white font-display font-bold text-xs px-3 py-1.5 rounded-xl border-2 border-[#3E2723] cursor-pointer">Cek Gelombang 🔒</button>
+          <button type="button" id="btn-next" onclick="nextStep()" class="btn-3d bg-[#2A9D8F] hover:bg-teal-600 text-white font-display font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border-2 border-[#3E2723] cursor-pointer">Lanjut ▶</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPACT HELPERS & CURVE RENDERING (100% VARIABLE x IN DEGREES °)
+    // =========================================================================
+    function shuffleArray(a) {
+      const r = a.slice();
+      for (let i = r.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [r[i], r[j]] = [r[j], r[i]];
+      }
+      return r;
+    }
+
+    function showEqCurve(eq) {
+      const card = document.getElementById('eq-card');
+      if (!eq) { card.style.display = 'none'; return; }
+      document.getElementById('eq-formula').textContent = eq.formula;
+      card.style.display = 'block';
+      setTimeout(() => {
+        const c = document.getElementById('eq-canvas'), r = c.getBoundingClientRect();
+        if (!r.width) return;
+        c.width = r.width; c.height = r.height;
+        const ctx = c.getContext('2d'), mid = c.height * 0.5;
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = '#CBD5E1'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(c.width, mid); ctx.stroke();
+        ctx.strokeStyle = '#2A9D8F'; ctx.lineWidth = 2.5; ctx.beginPath();
+        for (let px = 0; px <= c.width; px += 2) {
+          const deg = (px / c.width) * 720, rad = (deg * Math.PI) / 180;
+          const y = mid - (eq.isCos ? Math.cos(rad) : Math.sin(rad)) * (c.height * 0.36);
+          px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+      }, 20);
+    }
+    function hideEqCurve() { document.getElementById('eq-card').style.display = 'none'; }
+
+    function showExplanation(opt, steps) {
+      hideEqCurve();
+      document.getElementById('stage-char').style.display = 'none';
+      const badge = document.getElementById('exp-badge'), wrong = document.getElementById('exp-wrong');
+      if (opt.ok) {
+        badge.textContent = '✅ JAWABAN BENAR!';
+        badge.className = 'font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full border border-[#3E2723] bg-emerald-200 text-emerald-950';
+        wrong.style.display = 'none';
+      } else {
+        badge.textContent = '❌ KURANG TEPAT!';
+        badge.className = 'font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full border border-[#3E2723] bg-red-200 text-red-950';
+        wrong.style.display = 'block';
+        wrong.textContent = 'Alasan keliru: ' + (opt.wrongReason || 'Perhitungan rumus belum tepat.');
+      }
+      document.getElementById('exp-steps').innerHTML = (steps || []).map((s, i) => `<div><b>${i + 1}.</b> ${s}</div>`).join('');
+      document.getElementById('exp-card').style.display = 'block';
+    }
+    function hideExplanation() { document.getElementById('exp-card').style.display = 'none'; }
+
+    // =========================================================================
+    // 2. COMPACT SVG BACKGROUNDS & ACCURATE CHARACTER ART
+    // =========================================================================
+    function svgBg(t) {
+      const m = {
+        harbor: `<rect width="400" height="175" fill="#BAE6FD"/><circle cx="330" cy="45" r="20" fill="#FFD166"/><rect y="175" width="400" height="80" fill="#0284C7"/><path d="M0 198Q40 186 80 198T160 198T240 198T320 198T400 198" fill="none" stroke="#E0F2FE" stroke-width="2.5"/><rect y="250" width="400" height="50" fill="#D6D3D1"/><text x="200" y="26" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="bold" font-size="13" fill="#0369A1">⚓ PELABUHAN SHIMIZU • HARI KE-2 ⚓</text>`,
+        ferris: `<rect width="400" height="220" fill="#E0F2FE"/><g transform="translate(285,105)"><circle r="60" fill="none" stroke="#E63946" stroke-width="4"/><circle r="42" fill="none" stroke="#2A9D8F" stroke-width="2"/><line x1="-60" x2="60" stroke="#3E2723"/><line y1="-60" y2="60" stroke="#3E2723"/><polygon points="0,0 -30,115 -18,115" fill="#64748B" stroke="#3E2723" stroke-width="2"/><polygon points="0,0 30,115 18,115" fill="#64748B" stroke="#3E2723" stroke-width="2"/></g><rect y="220" width="400" height="80" fill="#86EFAC"/><text x="125" y="28" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="bold" font-size="13" fill="#E63946">🎡 BIANGLALA SHIMIZU</text>`,
+        candy: `<rect width="400" height="215" fill="#FEF3C7"/><rect x="400" height="34" fill="#D97706"/><text x="200" y="22" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="bold" font-size="13" fill="#FFF8EB">🏮 TOKO PERMEN (DAGASHIYA) 🏮</text><rect x="20" y="68" width="100" height="147" rx="6" fill="#92400E" stroke="#3E2723" stroke-width="3"/><text x="70" y="125" text-anchor="middle" font-size="22">🍬🍭🪙</text><rect x="280" y="68" width="100" height="147" rx="6" fill="#92400E" stroke="#3E2723" stroke-width="3"/><text x="330" y="125" text-anchor="middle" font-size="22">🥤🍮🍊</text><rect y="215" width="400" height="85" fill="#D9B382"/>`,
+        market: `
+          <rect width="400" height="215" fill="#FFF1C9"/>
+          <rect width="400" height="36" fill="#991B1B"/>
+          <path d="M0 36h40v18H0zm40 0h40v18H40zm40 0h40v18H80zm40 0h40v18h-40zm40 0h40v18h-40zm40 0h40v18h-40zm40 0h40v18h-40zm40 0h40v18h-40zm40 0h40v18h-40zm40 0h40v18h-40z" fill="#FFF8EB" stroke="#3E2723" stroke-width="1.5"/>
+          <path d="M0 36h40v18H0zm80 0h40v18H80zm80 0h40v18h-40zm80 0h40v18h-40zm80 0h40v18h-40z" fill="#E63946" stroke="#3E2723" stroke-width="1.5"/>
+          <rect x="115" y="4" width="170" height="24" rx="6" fill="#3E2723" stroke="#FFD166" stroke-width="2"/>
+          <text x="200" y="20" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="bold" font-size="11.5" fill="#FFD166">🏮 PASAR SORE SHIMIZU 🏮</text>
+          <ellipse cx="32" cy="70" rx="10" ry="13" fill="#E63946" stroke="#3E2723" stroke-width="2"/><line x1="32" y1="54" x2="32" y2="57" stroke="#3E2723" stroke-width="2"/><text x="32" y="74" text-anchor="middle" font-size="9" fill="#FFD166" font-weight="bold">市</text>
+          <ellipse cx="368" cy="70" rx="10" ry="13" fill="#E63946" stroke="#3E2723" stroke-width="2"/><line x1="368" y1="54" x2="368" y2="57" stroke="#3E2723" stroke-width="2"/><text x="368" y="74" text-anchor="middle" font-size="9" fill="#FFD166" font-weight="bold">市</text>
+          <rect x="10" y="86" width="136" height="129" rx="6" fill="#FEF3C7" stroke="#5C3D2E" stroke-width="3"/>
+          <rect x="14" y="90" width="128" height="18" rx="3" fill="#0284C7"/><text x="78" y="102" text-anchor="middle" font-size="9" font-weight="bold" fill="#FFF">🐟 HASIL LAUT SEGAR</text>
+          <text x="34" y="132" text-anchor="middle" font-size="18">🐟</text><text x="64" y="132" text-anchor="middle" font-size="18">🦑</text><text x="94" y="132" text-anchor="middle" font-size="18">🦐</text><text x="124" y="132" text-anchor="middle" font-size="18">🦀</text>
+          <rect x="16" y="142" width="124" height="32" rx="4" fill="#D97706" stroke="#3E2723" stroke-width="2"/>
+          <text x="42" y="164" text-anchor="middle" font-size="17">🐠</text><text x="78" y="164" text-anchor="middle" font-size="17">🐙</text><text x="114" y="164" text-anchor="middle" font-size="17">🍱</text>
+          <rect x="24" y="180" width="108" height="16" rx="4" fill="#FFF" stroke="#3E2723" stroke-width="1.5"/>
+          <text x="78" y="191" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#B91C1C">DISKON SORE • ¥700+</text>
+          <rect x="254" y="86" width="136" height="129" rx="6" fill="#FEF3C7" stroke="#5C3D2E" stroke-width="3"/>
+          <rect x="258" y="90" width="128" height="18" rx="3" fill="#15803D"/><text x="322" y="102" text-anchor="middle" font-size="9" font-weight="bold" fill="#FFF">🍊 BUAH & SAYUR</text>
+          <text x="278" y="132" text-anchor="middle" font-size="18">🍊</text><text x="308" y="132" text-anchor="middle" font-size="18">🥬</text><text x="338" y="132" text-anchor="middle" font-size="18">🍎</text><text x="368" y="132" text-anchor="middle" font-size="18">🥕</text>
+          <rect x="260" y="142" width="124" height="32" rx="4" fill="#B45309" stroke="#3E2723" stroke-width="2"/>
+          <text x="286" y="164" text-anchor="middle" font-size="17">🍊</text><text x="322" y="164" text-anchor="middle" font-size="17">🥦</text><text x="358" y="164" text-anchor="middle" font-size="17">🍓</text>
+          <rect x="268" y="180" width="108" height="16" rx="4" fill="#FFF" stroke="#3E2723" stroke-width="1.5"/>
+          <text x="322" y="191" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#15803D">MIKAN MANIS • 12 KOTAK</text>
+          <rect y="215" width="400" height="85" fill="#E7E5E4"/>
+          <line x1="0" y1="242" x2="400" y2="242" stroke="#A8A29E" stroke-width="2"/>
+          <line x1="0" y1="270" x2="400" y2="270" stroke="#A8A29E" stroke-width="2"/>
+        `,
+        school: `<rect width="400" height="225" fill="#FEF3C7"/><rect x="28" y="16" width="344" height="148" rx="8" fill="#1E4638" stroke="#78350F" stroke-width="6"/><text x="200" y="42" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="bold" font-size="13" fill="#FFD166">KELAS 11 • MATEMATIKA LANJUT</text><path d="M65 96Q105 56 145 96T225 96T305 96" fill="none" stroke="#6EE7B7" stroke-width="2.5"/><text x="200" y="140" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFF">Materi: Fungsi Trigonometri (Satuan Derajat)</text><rect y="225" width="400" height="75" fill="#D97706"/>`,
+        study: `<rect width="400" height="215" fill="#E8F4F8"/><rect x="26" y="22" width="128" height="78" rx="6" fill="#FFFDF9" stroke="#3E2723" stroke-width="3"/><text x="90" y="46" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="10" fill="#E63946">MEJA BELAJAR</text><text x="90" y="68" text-anchor="middle" font-size="10" font-weight="bold" fill="#3E2723">PR Trigonometri</text><rect y="215" width="400" height="85" fill="#D9B382"/>`,
+        park: `<rect width="400" height="210" fill="#BAE6FD"/><circle cx="340" cy="48" r="24" fill="#FFD166"/><circle cx="58" cy="155" r="38" fill="#2A9D8F"/><circle cx="342" cy="150" r="42" fill="#2A9D8F"/><rect y="210" width="400" height="90" fill="#86EFAC"/>`,
+        home: `<rect width="400" height="215" fill="#FDE68A"/><rect x="26" y="24" width="130" height="175" fill="#FFFDF9" stroke="#5C3D2E" stroke-width="3"/><line x1="91" y1="24" x2="91" y2="199" stroke="#5C3D2E" stroke-width="2"/><rect y="215" width="400" height="85" fill="#C9D89E"/>`
+      };
+      const inner = m[t] || `<rect width="400" height="210" fill="#FDF3E0"/><rect x="26" y="24" width="130" height="175" fill="#FFFDF9" stroke="#5C3D2E" stroke-width="3"/><rect y="210" width="400" height="90" fill="#C9D89E"/><polygon points="75,232 325,232 355,286 45,286" fill="#E63946" stroke="#3E2723" stroke-width="3"/><rect x="108" y="220" width="184" height="16" rx="4" fill="#8D5524" stroke="#3E2723" stroke-width="2.5"/><circle cx="200" cy="215" r="7" fill="#F77F00"/>`;
+      return `<svg class="w-full h-full object-cover" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${inner}</svg>`;
+    }
+
+    function svgChar(who, mood) {
+      if (who === 'Anggun') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <path d="M110 56Q168 38 182 115Q170 158 148 168Q145 112 110 76Z" fill="#2B1D14" stroke="#3E2723" stroke-width="3.5"/>
+          <circle cx="128" cy="60" r="9" fill="#64748B" stroke="#3E2723" stroke-width="2.5"/>
+          <ellipse cx="110" cy="100" rx="46" ry="44" fill="#2B1D14" stroke="#3E2723" stroke-width="3"/>
+          <path d="M62 214L158 214L172 252L48 252Z" fill="#64748B" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M64 162L156 162L162 216L58 216Z" fill="#FFFFFF" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M64 164L46 196L60 202L70 178" fill="#FFFFFF" stroke="#3E2723" stroke-width="3"/>
+          <path d="M156 164L174 196L160 202L150 178" fill="#FFFFFF" stroke="#3E2723" stroke-width="3"/>
+          <rect x="128" y="186" width="18" height="20" rx="2" fill="#F8FAFC" stroke="#3E2723" stroke-width="1.8"/><rect x="132" y="190" width="10" height="7" fill="#64748B"/>
+          <polygon points="110,175 91,162 106,162" fill="#F1F5F9" stroke="#3E2723" stroke-width="2"/><polygon points="110,175 129,162 114,162" fill="#F1F5F9" stroke="#3E2723" stroke-width="2"/>
+          <polygon points="104,173 116,173 114,183 106,183" fill="#64748B" stroke="#3E2723" stroke-width="2"/>
+          <polygon points="106,183 114,183 118,224 110,234 102,224" fill="#64748B" stroke="#3E2723" stroke-width="2.2"/>
+          <line x1="105" y1="196" x2="115" y2="196" stroke="#CBD5E1" stroke-width="2"/><line x1="104" y1="204" x2="116" y2="204" stroke="#CBD5E1" stroke-width="2"/>
+          <ellipse cx="110" cy="108" rx="42" ry="40" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M110 66Q94 94 64 116Q66 72 110 64Z" fill="#2B1D14" stroke="#3E2723" stroke-width="2.5"/>
+          <path d="M110 66Q126 94 156 116Q154 72 110 64Z" fill="#2B1D14" stroke="#3E2723" stroke-width="2.5"/>
+          <circle cx="91" cy="112" r="5.5" fill="#3E2723"/><circle cx="129" cy="112" r="5.5" fill="#3E2723"/>
+          <circle cx="77" cy="122" r="7" fill="#FF758F" opacity="0.55"/><circle cx="143" cy="122" r="7" fill="#FF758F" opacity="0.55"/>
+          <path d="M96 128Q110 142 124 128" fill="none" stroke="#E63946" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="36" y="74" font-size="18">✨</text><text x="162" y="74" font-size="18">💖</text>
+        </svg>`;
+      }
+      if (who === 'Sakiko') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <polygon points="62,118 46,134 66,136" fill="#1F1614" stroke="#3E2723" stroke-width="2.5"/><circle cx="63" cy="120" r="4.5" fill="#E63946"/>
+          <polygon points="158,118 174,134 154,136" fill="#1F1614" stroke="#3E2723" stroke-width="2.5"/><circle cx="157" cy="120" r="4.5" fill="#E63946"/>
+          <ellipse cx="110" cy="96" rx="46" ry="42" fill="#1F1614" stroke="#3E2723" stroke-width="3"/>
+          <path d="M68 206L152 206L166 250L54 250Z" fill="#147D7B" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M68 162L152 162L156 208L64 208Z" fill="#E06D44" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M68 164L54 202L66 205L74 178" fill="#E06D44" stroke="#3E2723" stroke-width="3"/><path d="M152 164L166 202L154 205L146 178" fill="#E06D44" stroke="#3E2723" stroke-width="3"/>
+          <polygon points="110,175 93,162 106,162" fill="#FFF" stroke="#3E2723" stroke-width="2"/><polygon points="110,175 127,162 114,162" fill="#FFF" stroke="#3E2723" stroke-width="2"/>
+          <circle cx="110" cy="184" r="2.8" fill="#FFF8EB" stroke="#3E2723" stroke-width="1.5"/><circle cx="110" cy="196" r="2.8" fill="#FFF8EB" stroke="#3E2723" stroke-width="1.5"/>
+          <ellipse cx="110" cy="106" rx="43" ry="40" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M64 102Q66 58 110 58Q154 58 156 102L147 84L137 96L128 82L119 96L110 80L101 96L92 82L83 96L73 84Z" fill="#1F1614" stroke="#3E2723" stroke-width="3"/>
+          <line x1="80" y1="98" x2="100" y2="105" stroke="#3E2723" stroke-width="3.5"/><line x1="140" y1="98" x2="120" y2="105" stroke="#3E2723" stroke-width="3.5"/>
+          <circle cx="91" cy="112" r="4.8" fill="#3E2723"/><circle cx="129" cy="112" r="4.8" fill="#3E2723"/>
+          <ellipse cx="110" cy="131" rx="10" ry="7" fill="#E63946" stroke="#3E2723" stroke-width="2"/><text x="155" y="70" font-size="20">💢</text>
+        </svg>`;
+      }
+      if (who === 'Sumire') {
+        const ang = mood === 'angry';
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <circle cx="78" cy="64" r="19" fill="#3B231E"/><circle cx="110" cy="54" r="22" fill="#3B231E"/><circle cx="142" cy="64" r="19" fill="#3B231E"/>
+          <circle cx="62" cy="86" r="17" fill="#3B231E"/><circle cx="158" cy="86" r="17" fill="#3B231E"/><ellipse cx="110" cy="98" rx="45" ry="42" fill="#3B231E"/>
+          <path d="M68 205L152 205L164 250L56 250Z" fill="#8E9299" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M66 162L154 162L164 212L56 212Z" fill="#681856" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M66 164L52 208L65 210L74 180" fill="#681856" stroke="#3E2723" stroke-width="3"/><path d="M154 164L168 208L155 210L146 180" fill="#681856" stroke="#3E2723" stroke-width="3"/>
+          <path d="M80 162L140 162L148 242L72 242Z" fill="#F4FBF6" stroke="#3E2723" stroke-width="3"/><rect x="86" y="162" width="48" height="10" fill="#681856"/>
+          <path d="M84 202L106 202L106 216Q95 224 84 216Z" fill="#FFF" stroke="#3E2723" stroke-width="2.2"/>
+          <ellipse cx="110" cy="108" rx="43" ry="40" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <circle cx="82" cy="76" r="12" fill="#3B231E"/><circle cx="101" cy="72" r="13" fill="#3B231E"/><circle cx="121" cy="72" r="13" fill="#3B231E"/><circle cx="139" cy="77" r="12" fill="#3B231E"/>
+          ${ang ? `<line x1="80" y1="96" x2="102" y2="104" stroke="#3E2723" stroke-width="4"/><line x1="140" y1="96" x2="118" y2="104" stroke="#3E2723" stroke-width="4"/><circle cx="91" cy="110" r="5" fill="#E63946"/><circle cx="129" cy="110" r="5" fill="#E63946"/><ellipse cx="110" cy="132" rx="12" ry="9" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><text x="150" y="72" font-size="20">💢</text>` : `<path d="M82 110Q91 101 100 110" fill="none" stroke="#3E2723" stroke-width="3.5"/><path d="M120 110Q129 101 138 110" fill="none" stroke="#3E2723" stroke-width="3.5"/><path d="M96 127Q110 142 124 127Z" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><text x="150" y="72" font-size="20">✨</text>`}
+        </svg>`;
+      }
+      if (who === 'Tamae') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <path d="M66 112Q52 128 38 138" fill="none" stroke="#5A1F1D" stroke-width="9" stroke-linecap="round"/><polygon points="39,137 26,133 32,147" fill="#5A1F1D" stroke="#3E2723" stroke-width="2"/><circle cx="41" cy="136" r="3.5" fill="#E63946"/>
+          <path d="M154 112Q168 128 182 138" fill="none" stroke="#5A1F1D" stroke-width="9" stroke-linecap="round"/><polygon points="181,137 194,133 188,147" fill="#5A1F1D" stroke="#3E2723" stroke-width="2"/><circle cx="179" cy="136" r="3.5" fill="#E63946"/>
+          <ellipse cx="110" cy="96" rx="47" ry="43" fill="#5A1F1D" stroke="#3E2723" stroke-width="3"/>
+          <path d="M70 205L150 205L168 248L52 248Z" fill="#0B435E" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M68 162L152 162L154 206L66 206Z" fill="#82E0D4" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M68 164L52 194L64 200L74 178" fill="#82E0D4" stroke="#3E2723" stroke-width="3"/><path d="M152 164L168 194L156 200L146 178" fill="#82E0D4" stroke="#3E2723" stroke-width="3"/>
+          <polygon points="110,175 90,162 106,162" fill="#FFF" stroke="#3E2723" stroke-width="2"/><polygon points="110,175 130,162 114,162" fill="#FFF" stroke="#3E2723" stroke-width="2"/><circle cx="110" cy="184" r="3.5" fill="#FFF" stroke="#3E2723" stroke-width="1.8"/>
+          <ellipse cx="110" cy="108" rx="43" ry="40" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M65 102Q66 56 110 56Q154 56 155 102Q134 86 110 68Q86 86 65 102Z" fill="#5A1F1D" stroke="#3E2723" stroke-width="3"/>
+          <line x1="108" y1="68" x2="96" y2="92" stroke="#5A1F1D" stroke-width="2"/><line x1="112" y1="68" x2="122" y2="91" stroke="#5A1F1D" stroke-width="2"/>
+          <circle cx="90" cy="111" r="14" fill="#D5F5E3" fill-opacity="0.8" stroke="#3E2723" stroke-width="2.5"/><circle cx="130" cy="111" r="14" fill="#D5F5E3" fill-opacity="0.8" stroke="#3E2723" stroke-width="2.5"/><line x1="104" y1="111" x2="116" y2="111" stroke="#3E2723" stroke-width="2.5"/>
+          <path d="M98 130Q110 143 122 130Z" fill="#E63946" stroke="#3E2723" stroke-width="2.2"/>
+        </svg>`;
+      }
+      if (who === 'Hanawa') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md"><ellipse cx="110" cy="102" rx="44" ry="42" fill="#2B1D14"/><path d="M62 162L158 162L172 248L48 248Z" fill="#2563EB" stroke="#3E2723" stroke-width="3.5"/><polygon points="110,164 96,192 124,192" fill="#FFF" stroke="#3E2723" stroke-width="2"/><polygon points="110,174 103,215 110,224 117,215" fill="#E63946" stroke="#3E2723" stroke-width="2"/><ellipse cx="110" cy="110" rx="42" ry="40" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/><path d="M68 94Q95 52 166 72Q144 96 110 92Q86 92 68 94Z" fill="#2B1D14" stroke="#3E2723" stroke-width="3"/><circle cx="90" cy="113" r="4.5" fill="#3E2723"/><circle cx="130" cy="113" r="4.5" fill="#3E2723"/><path d="M96 130Q112 142 126 127" fill="none" stroke="#E63946" stroke-width="3" stroke-linecap="round"/><text x="158" y="62" font-size="20">✨</text></svg>`;
+      }
+      if (who === 'Teacher') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <ellipse cx="110" cy="94" rx="46" ry="42" fill="#4A251B" stroke="#3E2723" stroke-width="3"/>
+          <path d="M66 160L154 160L162 216L58 216Z" fill="#4D6499" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M74 216L146 216L148 252L72 252Z" fill="#4D6499" stroke="#3E2723" stroke-width="3.5"/>
+          <line x1="110" y1="224" x2="110" y2="252" stroke="#3E2723" stroke-width="3"/>
+          <path d="M66 162L44 134L56 126L74 156" fill="#4D6499" stroke="#3E2723" stroke-width="3"/>
+          <circle cx="46" cy="126" r="9" fill="#FFE0C2" stroke="#3E2723" stroke-width="2.5"/>
+          <path d="M154 162L166 210L152 212L144 176" fill="#4D6499" stroke="#3E2723" stroke-width="3"/>
+          <polygon points="110,188 94,160 126,160" fill="#FFFFFF" stroke="#3E2723" stroke-width="2.2"/>
+          <polygon points="105,163 115,163 113,172 107,172" fill="#8C5327" stroke="#3E2723" stroke-width="2"/>
+          <polygon points="107,172 113,172 116,204 110,213 104,204" fill="#8C5327" stroke="#3E2723" stroke-width="2.2"/>
+          <polygon points="94,160 106,184 96,192 86,174" fill="#4D6499" stroke="#3E2723" stroke-width="2.2"/>
+          <polygon points="126,160 114,184 124,192 134,174" fill="#4D6499" stroke="#3E2723" stroke-width="2.2"/>
+          <rect x="124" y="182" width="16" height="4" rx="1" fill="#3E2723"/>
+          <ellipse cx="110" cy="106" rx="42" ry="43" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M68 92Q68 54 110 54Q152 54 152 92Q144 74 124 72Q96 72 68 92Z" fill="#4A251B" stroke="#3E2723" stroke-width="3"/>
+          <path d="M78 88Q90 83 101 88" fill="none" stroke="#3E2723" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M119 88Q130 83 142 88" fill="none" stroke="#3E2723" stroke-width="4.5" stroke-linecap="round"/>
+          <rect x="76" y="94" width="28" height="21" rx="4" fill="#E0F2FE" fill-opacity="0.88" stroke="#1E293B" stroke-width="3"/>
+          <rect x="116" y="94" width="28" height="21" rx="4" fill="#E0F2FE" fill-opacity="0.88" stroke="#1E293B" stroke-width="3"/>
+          <line x1="104" y1="102" x2="116" y2="102" stroke="#1E293B" stroke-width="3.5"/>
+          <line x1="68" y1="100" x2="76" y2="100" stroke="#1E293B" stroke-width="3.5"/>
+          <line x1="144" y1="100" x2="152" y2="100" stroke="#1E293B" stroke-width="3.5"/>
+          <path d="M106 116Q110 123 114 116" fill="none" stroke="#3E2723" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M80 124Q76 130 80 135" fill="none" stroke="#3E2723" stroke-width="2" stroke-linecap="round"/>
+          <path d="M140 124Q144 130 140 135" fill="none" stroke="#3E2723" stroke-width="2" stroke-linecap="round"/>
+          <path d="M98 128Q110 141 122 128Z" fill="#E63946" stroke="#3E2723" stroke-width="2.2"/>
+        </svg>`;
+      }
+      if (who === 'Vendor') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md">
+          <circle cx="110" cy="56" r="15" fill="#3E2723" stroke="#3E2723" stroke-width="2.5"/>
+          <ellipse cx="110" cy="96" rx="45" ry="41" fill="#3E2723" stroke="#3E2723" stroke-width="3"/>
+          <path d="M64 162L156 162L168 250L52 250Z" fill="#2A9D8F" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M64 164L42 134L54 126L74 156" fill="#2A9D8F" stroke="#3E2723" stroke-width="3"/>
+          <circle cx="44" cy="126" r="9" fill="#FFE0C2" stroke="#3E2723" stroke-width="2.5"/>
+          <path d="M156 164L172 204L158 208L146 178" fill="#2A9D8F" stroke="#3E2723" stroke-width="3"/>
+          <circle cx="166" cy="212" r="8.5" fill="#FFE0C2" stroke="#3E2723" stroke-width="2.5"/>
+          <path d="M80 162L140 162L148 244L72 244Z" fill="#FFFDF9" stroke="#3E2723" stroke-width="3"/>
+          <rect x="86" y="162" width="48" height="10" fill="#E63946" stroke="#3E2723" stroke-width="1.8"/>
+          <path d="M88 204L112 204L112 219Q100 227 88 219Z" fill="#FEF3C7" stroke="#3E2723" stroke-width="2"/>
+          <ellipse cx="110" cy="108" rx="42" ry="39" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/>
+          <path d="M67 84Q110 72 153 84L153 95Q110 83 67 95Z" fill="#FFF8EB" stroke="#3E2723" stroke-width="2.5"/>
+          <circle cx="110" cy="83" r="4" fill="#E63946"/>
+          <path d="M80 110Q90 100 100 110" fill="none" stroke="#3E2723" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M120 110Q130 100 140 110" fill="none" stroke="#3E2723" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="78" cy="121" r="7" fill="#FF758F" opacity="0.55"/><circle cx="142" cy="121" r="7" fill="#FF758F" opacity="0.55"/>
+          <path d="M94 127Q110 145 126 127Z" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/>
+          <text x="156" y="68" font-size="20">🍊</text>
+        </svg>`;
+      }
+      if (who === 'Grandpa') {
+        return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md"><ellipse cx="110" cy="100" rx="45" ry="42" fill="#E5E7EB" stroke="#3E2723" stroke-width="3"/><path d="M65 162L155 162L168 248L52 248Z" fill="#78350F" stroke="#3E2723" stroke-width="3.5"/><rect x="78" y="168" width="64" height="80" fill="#FFF" stroke="#3E2723" stroke-width="2.5"/><ellipse cx="110" cy="108" rx="42" ry="39" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/><path d="M68 95Q110 72 152 95Z" fill="#E5E7EB"/><path d="M80 111Q90 101 100 111" fill="none" stroke="#3E2723" stroke-width="3.5"/><path d="M120 111Q130 101 140 111" fill="none" stroke="#3E2723" stroke-width="3.5"/><path d="M94 128Q110 144 126 128Z" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><text x="154" y="72" font-size="22">🍬</text></svg>`;
+      }
+      // Maruko (with crying tears stream when mood === 'crying')
+      const eyes = mood === 'lazy' ? `<path d="M76 110Q87 117 98 110" fill="none" stroke="#3E2723" stroke-width="3.5"/><path d="M122 110Q133 117 144 110" fill="none" stroke="#3E2723" stroke-width="3.5"/>`
+        : (mood === 'thinking' ? `<circle cx="87" cy="112" r="5.5" fill="#3E2723"/><circle cx="133" cy="112" r="5.5" fill="#3E2723"/>`
+        : (mood === 'crying' ? `<path d="M75 113L96 105L75 99" fill="none" stroke="#3E2723" stroke-width="3.8" stroke-linecap="round"/><path d="M145 113L124 105L145 99" fill="none" stroke="#3E2723" stroke-width="3.8" stroke-linecap="round"/><rect x="80" y="114" width="8" height="42" rx="3" fill="#38BDF8" opacity="0.9"/><rect x="132" y="114" width="8" height="42" rx="3" fill="#38BDF8" opacity="0.9"/><circle cx="75" cy="134" r="4" fill="#38BDF8"/><circle cx="145" cy="134" r="4" fill="#38BDF8"/><text x="34" y="84" font-size="18">💦</text><text x="166" y="84" font-size="18">😭</text>`
+        : `<path d="M78 112Q87 101 96 112" fill="none" stroke="#3E2723" stroke-width="4"/><path d="M124 112Q133 101 142 112" fill="none" stroke="#3E2723" stroke-width="4"/>`));
+      const mouth = mood === 'crying' ? `<ellipse cx="110" cy="134" rx="15" ry="11" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><path d="M99 138Q110 131 121 138" fill="none" stroke="#FFF" stroke-width="2"/>` : `<path d="M94 128Q110 148 126 128Z" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/>`;
+      return `<svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-md"><path d="M65 162L155 162L166 214L54 214Z" fill="#FFF" stroke="#3E2723" stroke-width="3.5"/><path d="M54 214L166 214L176 254L44 254Z" fill="#E63946" stroke="#3E2723" stroke-width="3.5"/><rect x="78" y="162" width="10" height="54" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><rect x="132" y="162" width="10" height="54" fill="#E63946" stroke="#3E2723" stroke-width="2.5"/><ellipse cx="110" cy="108" rx="48" ry="44" fill="#FFE0C2" stroke="#3E2723" stroke-width="3.5"/><path d="M56 116Q54 58 110 58Q166 58 164 116L154 96L143 104L132 94L121 104L110 92L99 104L88 94L77 104L66 96Z" fill="#2B1D14" stroke="#3E2723" stroke-width="3.5"/><circle cx="74" cy="122" r="9" fill="#FF758F" opacity="0.6"/><circle cx="146" cy="122" r="9" fill="#FF758F" opacity="0.6"/>${eyes}${mouth}</svg>`;
+    }
+
+    // =========================================================================
+    // 3. MINI-GAME 1 (SLIDER) & MINI-GAME 2 (CATCH MIKAN)
+    // =========================================================================
+    let mg1Target = { a: 3, b: 2 }, mg2State = { running: false, raf: 0, sec: 15, pts: 0, items: [], last: 0 };
+
+    function hideMiniGames() {
+      mg2State.running = false;
+      if (mg2State.raf) cancelAnimationFrame(mg2State.raf);
+      ['mg1-panel', 'mg2-panel', 'candy-panel', 'btn-check', 'btn-skip'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+      document.getElementById('stage-char').style.display = 'flex';
+    }
+
+    function stepMg1(axis, delta) {
+      const el = document.getElementById(axis === 'a' ? 'mg1-a' : 'mg1-b');
+      el.value = Math.max(+el.min, Math.min(+el.max, +el.value + delta));
+      drawMg1();
+    }
+
+    function launchMg1() {
+      const pools = [{ a: 3, b: 2 }, { a: 4, b: 3 }, { a: 2, b: 4 }, { a: 5, b: 2 }];
+      mg1Target = pools[Math.floor(Math.random() * pools.length)];
+      document.getElementById('mg1-a').value = 1;
+      document.getElementById('mg1-b').value = 1;
+      document.getElementById('stage-char').style.display = 'none';
+      document.getElementById('mg1-panel').style.display = 'flex';
+      document.getElementById('btn-next').style.display = 'none';
+      document.getElementById('btn-prev').style.display = 'none';
+      document.getElementById('btn-check').style.display = 'inline-block';
+      document.getElementById('btn-skip').style.display = 'inline-block';
+      setDlg('Geser slider Amplitudo (A) dan Frekuensi Sudut (k) agar gelombang putih berimpit tepat dengan gelombang merah target!');
+      setTimeout(drawMg1, 30);
+    }
+
+    function drawMg1() {
+      const a = +document.getElementById('mg1-a').value, b = +document.getElementById('mg1-b').value;
+      document.getElementById('mg1-a-val').textContent = a;
+      document.getElementById('mg1-b-val').textContent = b;
+      document.getElementById('mg1-label').textContent = `Kurva Maruko: y = ${a} sin(${b}x°)`;
+      const c = document.getElementById('mg1-canvas'), r = c.getBoundingClientRect();
+      if (!r.width) return;
+      c.width = r.width; c.height = r.height;
+      const ctx = c.getContext('2d'), mid = c.height * 0.5, sy = (c.height * 0.42) / 5;
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(c.width, mid); ctx.stroke();
+      const plot = (amp, freq, col, dash) => {
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash(dash); ctx.beginPath();
+        for (let px = 0; px <= c.width; px += 2) {
+          const rad = ((px / c.width) * 360 * freq * Math.PI) / 180;
+          const y = mid - amp * Math.sin(rad) * sy;
+          px === 0 ? ctx.moveTo(px, y) : ctx.lineTo(px, y);
+        }
+        ctx.stroke(); ctx.restore();
+      };
+      plot(mg1Target.a, mg1Target.b, '#FF5A5F', [6, 5]);
+      plot(a, b, '#FFFFFF', []);
+    }
+
+    function verifyMg1() {
+      const a = +document.getElementById('mg1-a').value, b = +document.getElementById('mg1-b').value;
+      if (a === mg1Target.a && b === mg1Target.b) {
+        mikanCount += 2; updateHud();
+        setDlg(`Mantap! Kurva y = ${a} sin(${b}x°) berimpit sempurna dengan target! Maruko mendapat bonus +2 🍊 Jeruk Mikan!`);
+        finishMiniGame();
+      } else {
+        setDlg(`Belum pas! Tinggi puncak kurva (A) masih berbeda ${Math.abs(a - mg1Target.a)} satuan dan rapat gelombang (k) masih selisih ${Math.abs(b - mg1Target.b)}.`);
+      }
+    }
+
+    function nudgeBasket(d) {
+      const el = document.getElementById('mg2-pos');
+      el.value = Math.max(10, Math.min(90, +el.value + d));
+    }
+
+    function launchMg2() {
+      document.getElementById('stage-char').style.display = 'none';
+      document.getElementById('mg2-panel').style.display = 'flex';
+      document.getElementById('mg2-done').style.display = 'none';
+      document.getElementById('btn-next').style.display = 'none';
+      document.getElementById('btn-prev').style.display = 'none';
+      document.getElementById('btn-skip').style.display = 'inline-block';
+      mg2State = { running: true, raf: 0, sec: 15, pts: 0, items: [], last: performance.now(), timer: 0 };
+      document.getElementById('mg2-pts').textContent = '🍊 Jeruk: 0';
+      document.getElementById('mg2-sec').textContent = '⏱ 15d';
+      mg2State.raf = requestAnimationFrame(loopMg2);
+    }
+
+    function loopMg2(now) {
+      if (!mg2State.running) return;
+      const dt = Math.min(0.05, (now - mg2State.last) / 1000);
+      mg2State.last = now; mg2State.timer += dt;
+      if (mg2State.timer >= 1) {
+        mg2State.timer -= 1; mg2State.sec--;
+        document.getElementById('mg2-sec').textContent = `⏱ ${Math.max(0, mg2State.sec)}d`;
+        if (mg2State.sec <= 0) {
+          mg2State.running = false;
+          document.getElementById('mg2-done').style.display = 'flex';
+          document.getElementById('mg2-done-txt').textContent = `Selesai! Terkumpul ${mg2State.pts} 🍊 Jeruk Mikan!`;
+          finishMiniGame();
+          return;
+        }
+      }
+      if (Math.random() < 0.06) {
+        const r = Math.random();
+        mg2State.items.push({ x: 0.1 + Math.random() * 0.8, y: -0.1, vy: 0.45 + Math.random() * 0.25, t: r < 0.65 ? 'm1' : (r < 0.85 ? 'm2' : 'bug') });
+      }
+      const c = document.getElementById('mg2-canvas'), rect = c.getBoundingClientRect();
+      if (rect.width > 0) {
+        c.width = rect.width; c.height = rect.height;
+        const ctx = c.getContext('2d'), bx = (+document.getElementById('mg2-pos').value / 100) * c.width, by = c.height - 16;
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🧺', bx, by + 6);
+        for (let i = mg2State.items.length - 1; i >= 0; i--) {
+          const it = mg2State.items[i]; it.y += it.vy * dt;
+          const ix = it.x * c.width, iy = it.y * c.height;
+          ctx.fillText(it.t === 'bug' ? '🐛' : (it.t === 'm2' ? '🌟' : '🍊'), ix, iy);
+          if (Math.abs(ix - bx) < 26 && Math.abs(iy - by) < 18) {
+            if (it.t === 'bug') { mg2State.pts = Math.max(0, mg2State.pts - 1); mikanCount = Math.max(0, mikanCount - 1); }
+            else { const add = it.t === 'm2' ? 2 : 1; mg2State.pts += add; mikanCount += add; }
+            document.getElementById('mg2-pts').textContent = `🍊 Jeruk: ${mg2State.pts}`;
+            updateHud(); mg2State.items.splice(i, 1);
+          } else if (it.y > 1.15) mg2State.items.splice(i, 1);
+        }
+      }
+      mg2State.raf = requestAnimationFrame(loopMg2);
+    }
+
+    function finishMiniGame() {
+      mg2State.running = false;
+      if (mg2State.raf) cancelAnimationFrame(mg2State.raf);
+      document.getElementById('btn-check').style.display = 'none';
+      document.getElementById('btn-skip').style.display = 'none';
+      game.mgCleared = true;
+      const nb = document.getElementById('btn-next');
+      nb.style.display = 'inline-block';
+      nb.textContent = 'Lanjut ▶';
+    }
+
+    // =========================================================================
+    // 4. STORY DATA (100% DEGREES °, ALL FUNCTIONS USE VARIABLE x)
+    // =========================================================================
+    const ACT1_STEPS = [
+      { act: 'Hari 1 • Prolog', tag: 'Hari 1 • Ruang Kotatsu', bg: 'kotatsu', who: 'Maruko', ico: '😴', mood: 'lazy', bubble: 'Zzz... Kotatsu hangat memang surga dunia~', text: 'Huaaaah~ Hari Minggu pagi paling nikmat rebahan di meja kotatsu hangat sambil makan jeruk mikan! PR Matematika Lanjut besok? Nanti sore aja deh...' },
+      { act: 'Hari 1 • Babak 1', tag: 'Hari 1 • Kak Sakiko Ngamuk!', bg: 'kotatsu', who: 'Sakiko', ico: '💢', mood: 'angry', shake: true, scold: true, banner: '💢 MARUKO PEMALAS!! BANGUN!! 💢', bubble: 'MARUKO!! PR FUNGSI TRIGONOMETRIMU BELUM DIKERJAKAN!!', text: 'Kak Sakiko: "MARUKO!! Sudah siang begini kamu malah mendengkur di kotatsu! Besok ada Ulangan Fungsi Trigonometri, cepat bangun dan belajar di mejamu!"' },
+      { act: 'Hari 1 • Babak 1', tag: 'Hari 1 • Meja Belajar', bg: 'study', who: 'Maruko', ico: '😭', mood: 'crying', shake: true, bubble: 'Ampuuun Kak Sakiko!! Aku langsung belajar sekarang!!', text: 'Maruko: "Huaaaampun Kak Sakiko!! Iya, iya, aku langsung pindah ke meja belajar dan mengkalibrasi gelombang fokusku!"', mg: 1 },
+      {
+        qid: 'sun_0', act: 'Hari 1 • Babak 1', tag: 'Soal Minggu 1/3 • Gelombang Energi', bg: 'study', who: 'Maruko', ico: '🤔', mood: 'thinking',
+        bubble: 'Hitung nilai maksimum & periode E(x)!',
+        text: 'Soal Minggu 1: Gelombang energi belajar Maruko dimodelkan oleh E(x) = 3 sin(2x°) + 5. Berapakah NILAI MAKSIMUM dan PERIODE gelombang tersebut dalam satuan derajat?',
+        eq: { formula: 'E(x) = 3 sin(2x°) + 5' },
+        explain: ['Bentuk umum y = A sin(kx°) + d dengan A = 3, k = 2, dan d = 5.', 'Nilai maksimum saat sin(2x°) = 1: E_maks = 5 + 3 = 8.', 'Periode dalam satuan derajat: T = 360° / k = 360° / 2 = 180°.'],
+        choices: [
+          { label: 'Maksimum 8 dan Periode 180°', ok: true, reply: 'Tepat sekali! Nilai maksimumnya 8 dan periodenya 360° / 2 = 180°!' },
+          { label: 'Maksimum 5 dan Periode 360°', ok: false, wrongReason: 'Angka 5 adalah garis tengah (d), bukan nilai maksimum, serta kamu lupa membagi 360° dengan k = 2.', reply: 'Kak Sakiko: "Angka 5 itu garis tengahnya, dan periodenya harus dibagi 2 menjadi 180°!"' },
+          { label: 'Maksimum 8 dan Periode 720°', ok: false, wrongReason: 'Nilai maksimum 8 sudah benar, tetapi pada periode kamu mengalikan 360° × 2 alih-alih membagi 360° / 2.', reply: 'Kak Sakiko: "Mencari periode itu 360° DIBAGI 2, bukan dikali 2!"' },
+          { label: 'Maksimum 3 dan Periode 90°', ok: false, wrongReason: 'Kamu lupa menambah garis tengah +5 dan membagi 180° dengan 2 alih-alih 360° dengan 2.', reply: 'Kak Sakiko: "Jangan lupa tambah +5, dan satu putaran penuh itu 360°!"' }
+        ]
+      },
+      {
+        qid: 'sun_1', act: 'Hari 1 • Babak 1', tag: 'Soal Minggu 2/3 • Fluktuasi Berat Badan', bg: 'study', who: 'Maruko', ico: '📘', mood: 'thinking',
+        bubble: 'Hitung berat badan minimum Maruko!',
+        text: 'Soal Minggu 2: Berat badan Maruko selama liburan mengikuti fungsi h(x) = 2 cos(30x°) + 45 kg. Berapakah BERAT BADAN MINIMUM Maruko?',
+        eq: { formula: 'h(x) = 2 cos(30x°) + 45', isCos: true },
+        explain: ['Diketahui amplitudo |A| = 2 dan garis setimbang d = 45.', 'Nilai minimum kosinus adalah -1 (saat cos 180° = -1).', 'Berat minimum: h_min = 45 - 2 = 43 kg.'],
+        choices: [
+          { label: '43 kg', ok: true, reply: 'Benar! Saat nilai kosinus mencapai -1, berat Maruko menjadi 45 - 2 = 43 kg!' },
+          { label: '47 kg', ok: false, wrongReason: 'Kamu menghitung 45 + 2 = 47 kg yang merupakan berat MAKSIMUM, sedangkan soal menanyakan berat MINIMUM.', reply: 'Kak Sakiko: "47 kg itu berat maksimum! Yang ditanya MINIMUM, jadi dikurang 2!"' },
+          { label: '45 kg', ok: false, wrongReason: '45 kg adalah garis rata-rata saat cos = 0, belum dikurangi amplitudo sebesar 2 kg.', reply: 'Kak Sakiko: "45 kg itu posisi tengah saat kosinus bernilai 0!"' },
+          { label: '41 kg', ok: false, wrongReason: 'Kamu mengurangi 45 dengan 2 kali amplitudo (45 - 4 = 41), padahal simpangan ke bawah hanya 2.', reply: 'Kak Sakiko: "Amplitudonya cuma 2 kg, bukan 4 kg!"' }
+        ]
+      },
+      { act: 'Hari 1 • Babak 1', tag: 'Hari 1 • Taman Kota', bg: 'park', who: 'Maruko', ico: '🏃‍♀️', mood: 'happy', bubble: 'Kumpulkan Jeruk Mikan untuk ditukar di Toko Permen!', text: 'Setelah belajar di meja, Maruko ke Taman Kota! Geser Maruko untuk menangkap 🍊 Jeruk Mikan (+1 / +2 🍊) dan hindari 🐛 Ulat Bulu (-1 🍊)!', mg: 2 },
+      {
+        qid: 'sun_2', act: 'Hari 1 • Babak 1', tag: 'Soal Minggu 3/3 • Tinggi Tiang Taman', bg: 'park', who: 'Maruko', ico: '📐', mood: 'thinking',
+        bubble: 'Gunakan tangen sudut elevasi di taman!',
+        text: 'Soal Minggu 3: Di taman kota, jarak horizontal Maruko ke tiang bendera adalah 12√3 meter. Jika sudut elevasi puncak tiang adalah 30° (tan 30° = 1/√3), berapakah tinggi tiang di atas pandangan Maruko?',
+        eq: { formula: 'tan(30°) = tinggi / (12√3)' },
+        explain: ['Gunakan perbandingan tangen: tan(30°) = tinggi / jarak mendatar.', '1/√3 = tinggi / (12√3).', 'Tinggi = (12√3) × (1/√3) = 12 meter.'],
+        choices: [
+          { label: '12 meter', ok: true, reply: 'Sempurna! Karena tan 30° = 1/√3, tingginya tepat 12 meter!' },
+          { label: '36 meter', ok: false, wrongReason: 'Kamu mengalikan 12√3 dengan √3 (memakai tan 60° = √3), padahal sudut elevasinya 30°.', reply: 'Kak Sakiko: "Itu kalau sudutnya 60°! Untuk 30° dikali 1/√3, hasilnya 12 meter!"' },
+          { label: '12√3 meter', ok: false, wrongReason: 'Kamu memakai nilai tan 45° = 1 sehingga tinggi dianggap sama dengan jarak mendatarnya.', reply: 'Kak Sakiko: "Tinggi sama dengan jarak hanya jika sudut elevasinya 45°!"' },
+          { label: '6√3 meter', ok: false, wrongReason: 'Kamu mengalikan 12√3 dengan sin 30° = 1/2, padahal yang diketahui sisi samping sehingga memakai tangen.', reply: 'Kak Sakiko: "Sisi depan dibagi sisi samping memakai tangen, bukan sinus!"' }
+        ]
+      }
+    ];
+
+    const EXAM_LIST = [
+      {
+        qid: 'exam_0', tag: 'Hari 1 • Soal Ulangan 1/3', bubble: 'Hitung nilai maksimum & periode!',
+        text: 'Soal Ulangan 1: Tentukan NILAI MAKSIMUM dan PERIODE dari fungsi f(x) = -4 cos(3x°) + 1 secara berturut-turut!',
+        eq: { formula: 'f(x) = -4 cos(3x°) + 1', isCos: true },
+        explain: ['Diketahui A = -4, k = 3, dan d = 1.', 'Amplitudo |A| = |-4| = 4. Nilai maksimum = d + |A| = 1 + 4 = 5.', 'Periode fungsi kosinus (derajat): T = 360° / 3 = 120°.'],
+        choices: [
+          { label: 'Maksimum 5 dan Periode 120°', ok: true },
+          { label: 'Maksimum -3 dan Periode 120°', ok: false, wrongReason: '1 + (-4) = -3 adalah nilai MINIMUM, sedangkan maksimumnya 1 + |-4| = 5.' },
+          { label: 'Maksimum 5 dan Periode 360°', ok: false, wrongReason: 'Nilai maksimum 5 sudah benar, tetapi kamu lupa membagi periode dasar 360° dengan k = 3.' },
+          { label: 'Maksimum 4 dan Periode 60°', ok: false, wrongReason: 'Kamu lupa menambah d = 1 dan keliru membagi 180° dengan 3 alih-alih 360° dengan 3.' }
+        ]
+      },
+      {
+        qid: 'exam_1', tag: 'Hari 1 • Soal Ulangan 2/3', bubble: 'Perhatikan tanda tiap kuadran!',
+        text: 'Soal Ulangan 2: Hitunglah nilai eksak dari sin(150°) + cos(240°)!',
+        eq: { formula: 'sin(150°) + cos(240°)' },
+        explain: ['150° di Kuadran II (sinus positif): sin(150°) = sin(30°) = 1/2.', '240° di Kuadran III (kosinus negatif): cos(240°) = -cos(60°) = -1/2.', 'Jumlah keduanya: 1/2 + (-1/2) = 0.'],
+        choices: [
+          { label: '0', ok: true },
+          { label: '1', ok: false, wrongReason: 'Kamu mengira cos(240°) di Kuadran III bernilai positif (+1/2), padahal kosinus di Kuadran III negatif (-1/2).' },
+          { label: '-1', ok: false, wrongReason: 'Kamu mengira sin(150°) di Kuadran II bernilai negatif (-1/2), padahal sinus di Kuadran II positif (+1/2).' },
+          { label: '√3', ok: false, wrongReason: 'Kamu tertukar menggunakan nilai sudut 30°/60° yang memuat √3.' }
+        ]
+      },
+      {
+        qid: 'exam_2', tag: 'Hari 1 • Soal Ulangan 3/3', bubble: 'Substitusikan x = 3 ke dalam persamaan!',
+        text: 'Soal Ulangan 3: Ketinggian kapsul bianglala dimodelkan oleh h(x) = 6 sin(30x°) + 10 meter. Berapakah ketinggian kapsul pada saat x = 3 menit?',
+        eq: { formula: 'h(x) = 6 sin(30x°) + 10' },
+        explain: ['Substitusi x = 3: h(3) = 6 sin(30° × 3) + 10 = 6 sin(90°) + 10.', 'Nilai sudut istimewa sin(90°) = 1.', 'Maka h(3) = 6(1) + 10 = 16 meter.'],
+        choices: [
+          { label: '16 meter', ok: true },
+          { label: '10 meter', ok: false, wrongReason: 'Kamu mengira sin(90°) = 0 sehingga 6(0) + 10 = 10, padahal sin(90°) = 1.' },
+          { label: '13 meter', ok: false, wrongReason: 'Kamu mengira sin(90°) = 1/2 sehingga 6(1/2) + 10 = 13, padahal 1/2 adalah nilai sin(30°).' },
+          { label: '6 meter', ok: false, wrongReason: 'Kamu hanya menghitung 6 × sin(90°) = 6 dan lupa menambah ketinggian awal +10 meter.' }
+        ]
+      }
+    ];
+
+    const MARKET_LIST = [
+      {
+        qid: 'mkt_0', tag: 'Hari 1 • Pasar Sore (1/2)', bubble: 'Cari harga ikan termurah sore ini!',
+        text: 'Soal Pasar 1: Harga ikan segar mengikuti gelombang diskon sore P(x) = 300 cos(45x°) + 1000 Yen. Berapakah HARGA TERMURAH (MINIMUM) ikan tersebut?',
+        eq: { formula: 'P(x) = 300 cos(45x°) + 1000', isCos: true },
+        explain: ['Amplitudo diskon |A| = 300 dan harga normal d = 1000.', 'Harga minimum terjadi saat cos(45x°) = -1.', 'P_min = 1000 - 300 = 700 Yen.'],
+        choices: [
+          { label: '700 Yen', ok: true, reply: 'Ibu Penjual Pasar: "Tepat sekali, Maruko! Harga diskon termurahnya 700 Yen!"' },
+          { label: '1000 Yen', ok: false, wrongReason: '1000 Yen adalah harga normal saat cos = 0, belum dikurangi diskon 300 Yen.', reply: 'Ibu Penjual Pasar: "1000 Yen itu harga normalnya, masih bisa turun 300 Yen!"' },
+          { label: '1300 Yen', ok: false, wrongReason: '1300 Yen adalah harga TERMAHAL (1000 + 300), bukan harga termurah.', reply: 'Ibu Penjual Pasar: "Lho kok malah bayar harga tertinggi 1300 Yen?"' },
+          { label: '300 Yen', ok: false, wrongReason: '300 Yen hanyalah potongan harganya (amplitudo), bukan harga akhir ikan.', reply: 'Ibu Penjual Pasar: "300 Yen itu potongan harganya saja!"' }
+        ]
+      },
+      {
+        qid: 'mkt_1', tag: 'Hari 1 • Pasar Sore (2/2)', bubble: 'Hitung kapasitas kotak jeruk mikan!',
+        text: 'Soal Pasar 2: Kapasitas kotak jeruk mikan pada rak miring bersudut 30° memenuhi persamaan sin(30°) = n / 12. Berapakah nilai n (jumlah kotak)?',
+        eq: { formula: 'sin(30°) = n / 12' },
+        explain: ['Nilai sudut istimewa sin(30°) = 1/2.', 'Substitusi: 1/2 = n / 12.', 'n = 12 × (1/2) = 6 kotak.'],
+        choices: [
+          { label: '6 kotak', ok: true, reply: 'Ibu Penjual Pasar: "Pas 6 kotak! Ini Ibu kasih bonus +2 🍊 jeruk mikan segar buat pulang!"' },
+          { label: '12 kotak', ok: false, wrongReason: 'Kamu mengira sin(30°) = 1 sehingga n = 12, padahal sin(30°) = 1/2.', reply: 'Ibu Penjual Pasar: "Kebanyakan! Nilai sin(30°) itu 1/2!"' },
+          { label: '3 kotak', ok: false, wrongReason: 'Kamu membagi 12 dengan 4 (mengira sin(30°) = 1/4), padahal sin(30°) = 1/2.', reply: 'Ibu Penjual Pasar: "Kurang banyak! Nilai sin(30°) adalah 1/2!"' },
+          { label: '10 kotak', ok: false, wrongReason: 'Kamu tertukar memakai nilai cos(30°) ≈ 0,86 lalu membulatkannya.', reply: 'Ibu Penjual Pasar: "Persamaannya memakai sin(30°), bukan cos(30°)!"' }
+        ]
+      }
+    ];
+
+    const DAY2_LIST = [
+      {
+        qid: 'day2_0', bg: 'ferris', who: 'Tamae', ico: '🎡', color: 'bg-[#0B435E]', tag: 'Hari 2 • Terapan 1/3 (Bianglala)',
+        bubble: 'Ayo hitung periode putaran Bianglala Shimizu!',
+        text: 'Hari Ke-2 (Penerapan 1/3): Maruko, Tamae, dan Hanawa naik Bianglala Shimizu! Ketinggian kabin dimodelkan oleh h(x) = 15 sin(45x°) + 18 meter (x dalam menit). Berapa menit waktu (PERIODE) untuk 1 putaran penuh bianglala?',
+        eq: { formula: 'h(x) = 15 sin(45x°) + 18' },
+        explain: ['Diketahui koefisien sudut per menit k = 45°.', 'Rumus periode dalam derajat: T = 360° / k.', 'T = 360° / 45° = 8 menit.'],
+        choices: [
+          { label: '8 menit', ok: true, reply: 'Tamae: "Tepat sekali, Maruko! Periode 360° / 45° = 8 menit untuk satu putaran penuh!"' },
+          { label: '4 menit', ok: false, wrongReason: 'Kamu membagi 180° dengan 45° sehingga memperoleh 4 menit, padahal satu putaran penuh lingkaran adalah 360°.', reply: 'Tamae: "Satu putaran penuh lingkaran sudutnya 360°, jadi 360° / 45° = 8 menit!"' },
+          { label: '33 meter', ok: false, wrongReason: '33 meter (15 + 18) adalah ketinggian MAKSIMUM kabin bianglala, bukan waktu (periode) satu putaran.', reply: 'Tamae: "33 meter itu tinggi puncak bianglala, yang ditanyakan waktu satu putaran!"' },
+          { label: '2 menit', ok: false, wrongReason: 'Kamu membagi 90° dengan 45° sehingga mendapat 2 menit, padahal pembilang rumus periode adalah 360°.', reply: 'Tamae: "Ingat rumus periode selalu T = 360° / k ya, Maruko!"' }
+        ]
+      },
+      {
+        qid: 'day2_1', bg: 'harbor', who: 'Hanawa', ico: '⚓', color: 'bg-[#2563EB]', tag: 'Hari 2 • Terapan 2/3 (Pasang-Surut)',
+        bubble: 'Hitung kedalaman air laut Pelabuhan Shimizu saat surut!',
+        text: 'Hari Ke-2 (Penerapan 2/3): Di Pelabuhan Shimizu, kedalaman air laut mengikuti fungsi d(x) = 2,5 cos(30x°) + 6 meter. Agar kapal nelayan tidak kandas, berapakah kedalaman air laut saat SURUT TERENDAH (MINIMUM)?',
+        eq: { formula: 'd(x) = 2,5 cos(30x°) + 6', isCos: true },
+        explain: ['Amplitudo gelombang pasang-surut |A| = 2,5 m dan rata-rata kedalaman d = 6 m.', 'Surut terendah terjadi saat cos(30x°) = -1.', 'd_min = 6 - 2,5 = 3,5 meter.'],
+        choices: [
+          { label: '3,5 meter', ok: true, reply: 'Hanawa: "Hey, Baby! Perhitungan yang brilian, Maruko! Kedalaman surut terendahnya 3,5 meter!"' },
+          { label: '8,5 meter', ok: false, wrongReason: '8,5 meter (6 + 2,5) adalah PASANG TERTINGGI, sedangkan kapal perlu mewaspadai SURUT TERENDAH.', reply: 'Hanawa: "8,5 meter itu saat pasang tertinggi, Baby! Saat surut dikurangi amplitudonya!"' },
+          { label: '6 meter', ok: false, wrongReason: '6 meter adalah ketinggian rata-rata permukaan laut saat cos = 0, belum dikurangi 2,5 meter.', reply: 'Hanawa: "6 meter baru rata-ratanya, masih turun 2,5 meter lagi saat surut!"' },
+          { label: '1 meter', ok: false, wrongReason: 'Kamu mengurangi 6 dengan 2 × 2,5 = 5, padahal simpangan ke titik terendah hanya 1 × |A| = 2,5 meter.', reply: 'Hanawa: "Simpangan dari garis rata-rata ke lembah gelombang hanya 2,5 meter!"' }
+        ]
+      },
+      {
+        qid: 'day2_2', bg: 'park', who: 'Maruko', ico: '⛲', color: 'bg-[#E63946]', tag: 'Hari 2 • Terapan 3/3 (Ayunan Taman)',
+        bubble: 'Hitung posisi ayunan Maruko pada detik ke-2!',
+        text: 'Hari Ke-2 (Penerapan 3/3): Saat bermain ayunan di taman, jarak horizontal ayunan Maruko dari tiang tengah mengikuti s(x) = 120 sin(45x°) cm. Berapakah simpangan posisi ayunan Maruko tepat pada x = 2 detik?',
+        eq: { formula: 's(x) = 120 sin(45x°)' },
+        explain: ['Substitusi x = 2: s(2) = 120 sin(45° × 2) = 120 sin(90°).', 'Nilai sudut istimewa sin(90°) = 1.', 's(2) = 120 × 1 = 120 cm (simpangan terjauh). Bonus +2 🍊!'],
+        choices: [
+          { label: '120 cm', ok: true, reply: 'Maruko: "Yeyyy! Pada x = 2 detik sudutnya 90°, jadi ayunanku mencapai puncak simpangan 120 cm! (+2 🍊)"' },
+          { label: '0 cm', ok: false, wrongReason: '0 cm terjadi saat sin 0° = 0, sedangkan pada x = 2 detik sudutnya 45° × 2 = 90° dengan sin(90°) = 1.', reply: 'Tamae: "Pada x = 2 detik, 45° × 2 = 90°, dan nilai sin(90°) adalah 1!"' },
+          { label: '60 cm', ok: false, wrongReason: 'Kamu mengira sin(90°) = 1/2 sehingga 120 × 1/2 = 60 cm, padahal 1/2 adalah nilai sin(30°).', reply: 'Tamae: "60 cm itu kalau sin(30°)! Untuk sin(90°) nilainya 1, jadi 120 cm!"' },
+          { label: '60√2 cm', ok: false, wrongReason: 'Kamu memakai nilai sin(45°) = √2/2 (posisi x = 1 detik), padahal yang ditanyakan pada x = 2 detik.', reply: 'Tamae: "60√2 cm itu saat x = 1 detik, sedangkan pada x = 2 detik sudah 120 cm!"' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. STATE MACHINE, HISTORY STACK (PREVIOUS BUTTON) & ANTI-CHEAT REVIEW
+    // =========================================================================
+    let game = { phase: 'start', step: 0, examIdx: 0, homeIdx: 0, marketIdx: 0, day2Idx: 0, friendIdx: 0, ocIdx: 0, onExplain: false, mgCleared: false, goMarket: false };
+    let sunScore = 0, examScore = 0, marketScore = 0, day2Score = 0, mikanCount = 0;
+    let historyStack = [];
+    let userAnswers = {};
+
+    function pushHistory() {
+      historyStack.push(JSON.parse(JSON.stringify(game)));
+    }
+
+    function updatePrevBtn() {
+      const btn = document.getElementById('btn-prev');
+      if (!btn) return;
+      const isMiniGame = (game.phase === 'main' && !game.mgCleared && (ACT1_STEPS[game.step].mg === 1 || ACT1_STEPS[game.step].mg === 2));
+      btn.style.display = (historyStack.length > 0 && !isMiniGame) ? 'inline-block' : 'none';
+    }
+
+    function prevStep() {
+      if (historyStack.length === 0) return;
+      const prev = historyStack.pop();
+      game = prev;
+      restoreCurrentState();
+    }
+
+    function restoreCurrentState() {
+      hideMiniGames(); hideEqCurve(); hideExplanation();
+      ['opt-list', 'teacher-box', 'report-panel', 'summary-panel', 'scold-layer'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+      document.getElementById('stage-char').style.display = 'flex';
+      updateHud();
+
+      if (game.phase === 'main') {
+        renderMain();
+      } else if (game.phase === 'exam_intro') {
+        beginExam();
+      } else if (game.phase === 'exam_q') {
+        renderExamQ();
+      } else if (game.phase === 'home') {
+        renderHomeStep();
+      } else if (game.phase === 'market_intro') {
+        beginMarket();
+      } else if (game.phase === 'market_q') {
+        renderMarketQ();
+      } else if (game.phase === 'day2_intro') {
+        beginDay2Intro();
+      } else if (game.phase === 'day2_q') {
+        renderDay2Q();
+      } else if (game.phase === 'report') {
+        showReport();
+      } else if (game.phase === 'friends') {
+        renderFriendStep();
+      } else if (game.phase === 'candy_intro') {
+        beginCandyIntro();
+      } else if (game.phase === 'candy_shop') {
+        launchCandyShop();
+      } else if (game.phase === 'candy_outro') {
+        finishCandyShop();
+      } else if (game.phase === 'summary') {
+        showMaterialSummary();
+      } else if (game.phase === 'oc') {
+        document.getElementById('hud-act').textContent = 'Penutup';
+        document.getElementById('bg-layer').innerHTML = svgBg('park');
+        document.getElementById('teacher-box').style.display = 'flex';
+        renderOcStep();
+      }
+      updatePrevBtn();
+    }
+
+    // Helper to render choices cleanly & support locked review when navigating back via Previous
+    function renderQuestionOptions(qid, choices, explainSteps, onFirstAnswer) {
+      const optWrap = document.getElementById('opt-list'), nextBtn = document.getElementById('btn-next');
+      const saved = userAnswers[qid];
+
+      if (saved) {
+        // Anti-cheat review mode: show locked choices, highlight user's pick & correct answer, show explanation
+        nextBtn.style.display = 'inline-block';
+        optWrap.style.display = 'grid';
+        optWrap.innerHTML = '';
+        saved.orderedChoices.forEach((opt, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.disabled = true;
+          const isPicked = (opt.label === saved.selectedLabel);
+          const cls = opt.ok
+            ? 'bg-emerald-100 border-emerald-700 text-emerald-950'
+            : (isPicked ? 'bg-red-100 border-red-700 text-red-950' : 'bg-stone-100 border-stone-400 text-stone-600 opacity-75');
+          b.className = `text-left font-bold text-xs px-3 py-1.5 rounded-xl border-2 ${cls}`;
+          b.textContent = `${['A', 'B', 'C', 'D'][i]}. ${opt.label}${opt.ok ? ' ✅' : (isPicked ? ' ❌ (Pilihanmu)' : '')}`;
+          optWrap.appendChild(b);
+        });
+        const pickedOpt = saved.orderedChoices.find(o => o.label === saved.selectedLabel) || saved.orderedChoices[0];
+        showExplanation(pickedOpt, explainSteps);
+        setDlg(pickedOpt.reply || (pickedOpt.ok ? 'Jawabanmu tepat! Simak pembahasan di atas.' : 'Kurang tepat! Simak pembahasan di atas.'));
+        game.onExplain = true;
+        return;
+      }
+
+      // First-time answer mode
+      nextBtn.style.display = 'none';
+      optWrap.style.display = 'grid';
+      optWrap.innerHTML = '';
+      const shuffled = shuffleArray(choices);
+      shuffled.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-3d text-left bg-white hover:bg-[#FFD166]/60 text-[#3E2723] font-bold text-xs px-3 py-1.5 rounded-xl border-2 border-[#3E2723] cursor-pointer';
+        b.textContent = `${['A', 'B', 'C', 'D'][i]}. ${opt.label}`;
+        b.onclick = () => {
+          userAnswers[qid] = { selectedLabel: opt.label, ok: opt.ok, orderedChoices: shuffled };
+          optWrap.style.display = 'none';
+          onFirstAnswer(opt);
+          updatePrevBtn();
+        };
+        optWrap.appendChild(b);
+      });
+    }
+
+    function isRemedialScore() {
+      return (sunScore + examScore + day2Score) < 7;
+    }
+
+    function updateHud() {
+      document.getElementById('hud-mikan').textContent = `${mikanCount}`;
+      const d1 = sunScore + examScore;
+      document.getElementById('hud-stat').textContent = game.goMarket ? `H1:${d1}/6(P:${marketScore}/2) • H2:${day2Score}/3` : `Hari 1: ${d1}/6 • Hari 2: ${day2Score}/3`;
+    }
+    function setDlg(t) { document.getElementById('dlg-text').textContent = t; }
+    function setSpeaker(n, i, bg) {
+      document.getElementById('sp-name').textContent = n;
+      document.getElementById('sp-ico').textContent = i;
+      document.getElementById('sp-pill').className = `inline-flex items-center gap-1.5 ${bg} text-white font-display font-bold text-xs px-3 py-0.5 rounded-xl border-2 border-[#3E2723] -mt-5`;
+    }
+
+    function renderMain() {
+      const s = ACT1_STEPS[game.step];
+      hideMiniGames(); hideEqCurve(); hideExplanation();
+      ['opt-list', 'teacher-box', 'report-panel', 'summary-panel'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+      const scold = document.getElementById('scold-layer');
+      scold.style.display = s.scold ? 'block' : 'none';
+      if (s.banner) document.getElementById('scold-title').textContent = s.banner;
+
+      document.getElementById('hud-act').textContent = s.act;
+      document.getElementById('scene-tag').textContent = s.tag;
+      setSpeaker(s.who === 'Sakiko' ? 'Kak Sakiko' : 'Maruko', s.ico, s.who === 'Sakiko' ? 'bg-[#147D7B]' : 'bg-[#E63946]');
+      document.getElementById('bg-layer').innerHTML = svgBg(s.bg);
+
+      const sp = document.getElementById('char-sprite');
+      sp.className = `w-32 h-32 sm:w-36 sm:h-36 ${s.shake ? 'anim-shake' : 'anim-bob'}`;
+      sp.innerHTML = svgChar(s.who, s.mood);
+      document.getElementById('char-bubble').textContent = s.bubble;
+      setDlg(s.text);
+
+      if (s.eq) showEqCurve(s.eq);
+      if (s.mg === 1 && !game.mgCleared) { launchMg1(); updatePrevBtn(); return; }
+      if (s.mg === 2 && !game.mgCleared) { launchMg2(); updatePrevBtn(); return; }
+
+      const nextBtn = document.getElementById('btn-next');
+      if (s.choices) {
+        renderQuestionOptions(s.qid, s.choices, s.explain, (opt) => {
+          if (opt.ok) sunScore++; else { document.getElementById('scold-title').textContent = '💢 KAK SAKIKO KESAL!! 💢'; scold.style.display = 'block'; }
+          updateHud(); showExplanation(opt, s.explain); setDlg(opt.reply);
+          game.onExplain = true; nextBtn.style.display = 'inline-block'; nextBtn.textContent = 'Mengerti & Lanjut ▶';
+        });
+        if (userAnswers[s.qid]) nextBtn.textContent = 'Mengerti & Lanjut ▶';
+      } else {
+        nextBtn.style.display = 'inline-block';
+        nextBtn.textContent = 'Lanjut ▶';
+      }
+      updatePrevBtn();
+    }
+
+    function beginExam() {
+      game.phase = 'exam_intro'; game.examIdx = 0; hideExplanation();
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('scold-layer').style.display = 'none';
+      document.getElementById('hud-act').textContent = 'Hari 1 • Ulangan';
+      document.getElementById('scene-tag').textContent = 'Hari 1 • Ulangan Kelas';
+      document.getElementById('bg-layer').innerHTML = svgBg('school');
+      setSpeaker('Pak Guru', '👨‍🏫', 'bg-[#4D6499]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-32 h-32 sm:w-36 sm:h-36 anim-bob';
+      sp.innerHTML = svgChar('Teacher', 'happy');
+      document.getElementById('char-bubble').textContent = 'Kerjakan 3 soal Ulangan Fungsi Trigonometri!';
+      setDlg('Senin pagi di kelas! Pak Guru membagikan lembar Ulangan Matematika Lanjut berisi 3 soal tentang Fungsi Trigonometri (satuan derajat). Ayo kerjakan dengan teliti!');
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block'; nb.textContent = 'Mulai Ulangan (3 Soal) 📝';
+      updatePrevBtn();
+    }
+
+    function renderExamQ() {
+      game.phase = 'exam_q'; game.onExplain = false; hideExplanation();
+      document.getElementById('stage-char').style.display = 'flex';
+      const q = EXAM_LIST[game.examIdx];
+      document.getElementById('hud-act').textContent = 'Hari 1 • Ulangan';
+      document.getElementById('bg-layer').innerHTML = svgBg('school');
+      document.getElementById('scene-tag').textContent = q.tag;
+      setSpeaker('Maruko', '✏️', 'bg-[#E63946]');
+      document.getElementById('char-sprite').innerHTML = svgChar('Maruko', 'thinking');
+      document.getElementById('char-bubble').textContent = q.bubble;
+      setDlg(q.text); showEqCurve(q.eq);
+      const nb = document.getElementById('btn-next');
+      const nextLabel = game.examIdx + 1 < EXAM_LIST.length ? 'Soal Berikutnya ▶' : 'Pulang ke Rumah 🏠';
+      renderQuestionOptions(q.qid, q.choices, q.explain, (opt) => {
+        if (opt.ok) examScore++;
+        updateHud(); showExplanation(opt, q.explain);
+        setDlg(opt.ok ? 'Jawabanmu tepat! Baca langkah penyelesaiannya di atas.' : 'Kurang tepat! Simak alasan salah dan langkah benarnya di atas.');
+        game.onExplain = true;
+        nb.style.display = 'inline-block';
+        nb.textContent = nextLabel;
+      });
+      if (userAnswers[q.qid]) nb.textContent = nextLabel;
+      updatePrevBtn();
+    }
+
+    let homeScript = [];
+    function beginHome() {
+      game.phase = 'home'; game.homeIdx = 0; game.onExplain = false; hideExplanation();
+      const total = sunScore + examScore;
+      game.goMarket = (total < 6);
+      updateHud();
+      if (!game.goMarket) {
+        if (!userAnswers['home_bonus']) { mikanCount += 3; userAnswers['home_bonus'] = true; updateHud(); }
+        homeScript = [
+          { who: 'Maruko', ico: '😆', mood: 'happy', bubble: 'Aku pulaaang! Nilainya 100% sempurna semua, Bu!', text: 'Maruko pulang dengan riang gembira sambil menunjukkan hasil belajar Minggu (3/3) dan Ulangan Kelas (3/3) yang benar 100%!' },
+          { who: 'Sumire', ico: '👩', mood: 'happy', bubble: 'Luar biasa! Ibu dan Kak Sakiko bangga! (+3 🍊)', text: 'Ibu Sumire & Kak Sakiko: "Hebat sekali, Maruko! Nilai 100% sempurna tanpa salah! Ini hadiah +3 🍊 Jeruk Mikan manis!"' }
+        ];
+      } else {
+        homeScript = [
+          { who: 'Maruko', ico: '😰', mood: 'crying', shake: true, bubble: 'Huhu... Nilainya tidak 100% sempurna...', text: `Maruko pulang dengan wajah pucat sambil menyerahkan kertas hasil belajar & ulangan (${total}/6 benar — belum 100% sempurna).` },
+          { who: 'Sakiko', ico: '💢', mood: 'angry', scold: true, shake: true, banner: '💢 KAK SAKIKO & IBU NGAMUK!! 💢', bubble: 'Tuh kan! Masih ada yang salah karena kemarin malas!', text: `Kak Sakiko: "Sudah kubilang jangan malas di kotatsu! Nilaimu cuma ${total}/6, tidak 100%! Ibu, lihat nilai Maruko ini!"` },
+          { who: 'Sumire', ico: '💢', mood: 'angry', scold: true, shake: true, banner: '💢 HUKUMAN BELANJA KE PASAR!! 💢', bubble: 'Pergi belanja ke Pasar Sore Shimizu pakai trigonometri!', text: 'Ibu Sumire: "MARUKO!! Gara-gara nilaimu tidak 100%, sekarang kamu dihukum belanja makan malam ke Pasar Sore Shimizu dan menghitungnya memakai trigonometri!"' }
+        ];
+      }
+      renderHomeStep();
+    }
+
+    function renderHomeStep() {
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Hari 1 • Rumah';
+      document.getElementById('bg-layer').innerHTML = svgBg('home');
+      const l = homeScript[game.homeIdx];
+      document.getElementById('scene-tag').textContent = `Hari 1 • Rumah (${game.homeIdx + 1}/${homeScript.length})`;
+      setSpeaker(l.who === 'Sumire' ? 'Ibu Sumire' : (l.who === 'Sakiko' ? 'Kak Sakiko' : 'Maruko'), l.ico, l.who === 'Sumire' ? 'bg-[#681856]' : (l.who === 'Sakiko' ? 'bg-[#147D7B]' : 'bg-[#E63946]'));
+      document.getElementById('scold-layer').style.display = l.scold ? 'block' : 'none';
+      if (l.banner) document.getElementById('scold-title').textContent = l.banner;
+      const sp = document.getElementById('char-sprite');
+      sp.className = `w-32 h-32 sm:w-36 sm:h-36 ${l.shake ? 'anim-shake' : 'anim-bob'}`;
+      sp.innerHTML = svgChar(l.who, l.mood);
+      document.getElementById('char-bubble').textContent = l.bubble;
+      setDlg(l.text);
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block';
+      nb.textContent = game.homeIdx === homeScript.length - 1 ? (game.goMarket ? 'Ke Pasar Sore Shimizu 🏮' : 'Lanjut ke Hari Ke-2 🌅') : 'Lanjut ▶';
+      updatePrevBtn();
+    }
+
+    function beginMarket() {
+      game.phase = 'market_intro'; game.marketIdx = 0; game.onExplain = false; hideExplanation();
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('scold-layer').style.display = 'none';
+      document.getElementById('hud-act').textContent = 'Hari 1 • Pasar';
+      document.getElementById('scene-tag').textContent = 'Hari 1 • Pasar Sore Shimizu';
+      document.getElementById('bg-layer').innerHTML = svgBg('market');
+      setSpeaker('Ibu Penjual Pasar', '🍊', 'bg-[#2A9D8F]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-32 h-32 sm:w-36 sm:h-36 anim-market-bob';
+      sp.innerHTML = svgChar('Vendor', 'happy');
+      document.getElementById('char-bubble').textContent = 'Selamat datang di Pasar Sore Shimizu, Maruko!';
+      setDlg('Ibu Penjual Pasar: "Ayo Maruko, hitung harga diskon ikan dan kapasitas kotak jeruk mikan memakai trigonometri agar uang pas dari Ibumu cukup!"');
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block'; nb.textContent = 'Mulai Belanja (2 Soal) 🛒';
+      updatePrevBtn();
+    }
+
+    function renderMarketQ() {
+      game.phase = 'market_q'; game.onExplain = false; hideExplanation();
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Hari 1 • Pasar';
+      document.getElementById('bg-layer').innerHTML = svgBg('market');
+      const q = MARKET_LIST[game.marketIdx];
+      document.getElementById('scene-tag').textContent = q.tag;
+      setSpeaker('Maruko', '🛒', 'bg-[#E63946]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-32 h-32 sm:w-36 sm:h-36 anim-market-bob';
+      sp.innerHTML = svgChar('Maruko', 'thinking');
+      document.getElementById('char-bubble').textContent = q.bubble;
+      setDlg(q.text); showEqCurve(q.eq);
+      const nb = document.getElementById('btn-next');
+      const nextLabel = game.marketIdx + 1 < MARKET_LIST.length ? 'Lanjut Belanja ▶' : 'Lanjut ke Hari Ke-2 🌅';
+      renderQuestionOptions(q.qid, q.choices, q.explain, (opt) => {
+        if (opt.ok) { marketScore++; if (marketScore === 2) mikanCount += 2; }
+        updateHud(); showExplanation(opt, q.explain);
+        setSpeaker('Ibu Penjual Pasar', opt.ok ? '🍊' : '💦', 'bg-[#2A9D8F]');
+        setDlg(opt.reply); game.onExplain = true;
+        nb.style.display = 'inline-block';
+        nb.textContent = nextLabel;
+      });
+      if (userAnswers[q.qid]) {
+        setSpeaker('Ibu Penjual Pasar', userAnswers[q.qid].ok ? '🍊' : '💦', 'bg-[#2A9D8F]');
+        nb.textContent = nextLabel;
+      }
+      updatePrevBtn();
+    }
+
+    function beginDay2Intro() {
+      game.phase = 'day2_intro'; game.day2Idx = 0; game.onExplain = false; hideExplanation();
+      document.getElementById('scold-layer').style.display = 'none';
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Hari 2 • Terapan';
+      document.getElementById('scene-tag').textContent = 'Hari 2 • Penerapan Sehari-hari';
+      document.getElementById('bg-layer').innerHTML = svgBg('ferris');
+      setSpeaker('Tamae & Maruko', '🌅', 'bg-[#0B435E]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-64 h-36 sm:w-72 sm:h-40 anim-bob';
+      sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-1"><div class="w-1/2 h-full">${svgChar('Tamae', 'happy')}</div><div class="w-1/2 h-[92%]">${svgChar('Maruko', 'happy')}</div></div>`;
+      document.getElementById('char-bubble').textContent = 'Hari ke-2! Ternyata trigonometri ada di sekitar kita!';
+      setDlg('Keesokan harinya (Hari Ke-2), Maruko bersama Tamae dan Hanawa berkeliling Kota Shimizu untuk menerapkan konsep Fungsi Trigonometri dalam kehidupan sehari-hari!');
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block'; nb.textContent = 'Mulai Eksplorasi Hari 2 (3 Soal) 🎡';
+      updatePrevBtn();
+    }
+
+    function renderDay2Q() {
+      game.phase = 'day2_q'; game.onExplain = false; hideExplanation();
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Hari 2 • Terapan';
+      const q = DAY2_LIST[game.day2Idx];
+      document.getElementById('scene-tag').textContent = q.tag;
+      document.getElementById('bg-layer').innerHTML = svgBg(q.bg);
+      setSpeaker(q.who, q.ico, q.color);
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-32 h-32 sm:w-36 sm:h-36 anim-bob';
+      sp.innerHTML = svgChar(q.who, 'happy');
+      document.getElementById('char-bubble').textContent = q.bubble;
+      setDlg(q.text); showEqCurve(q.eq);
+      const nb = document.getElementById('btn-next');
+      const nextLabel = game.day2Idx + 1 < DAY2_LIST.length ? 'Lanjut Eksplorasi ▶' : 'Lihat Kartu Rapor 📋';
+      renderQuestionOptions(q.qid, q.choices, q.explain, (opt) => {
+        if (opt.ok) { day2Score++; if (game.day2Idx === 2) mikanCount += 2; }
+        updateHud(); showExplanation(opt, q.explain); setDlg(opt.reply); game.onExplain = true;
+        nb.style.display = 'inline-block';
+        nb.textContent = nextLabel;
+      });
+      if (userAnswers[q.qid]) nb.textContent = nextLabel;
+      updatePrevBtn();
+    }
+
+    function showReport() {
+      game.phase = 'report'; hideEqCurve(); hideExplanation();
+      document.getElementById('stage-char').style.display = 'none';
+      document.getElementById('report-panel').style.display = 'block';
+      document.getElementById('hud-act').textContent = 'Kartu Rapor';
+      document.getElementById('scene-tag').textContent = 'Evaluasi 2 Hari Belajar';
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block'; nb.textContent = 'Lanjut ke Kelas ▶';
+      const d1 = sunScore + examScore, grand = d1 + day2Score;
+      document.getElementById('rep-d1').textContent = game.goMarket ? `${d1}/6 (P:${marketScore}/2)` : `${d1}/6`;
+      document.getElementById('rep-d2').textContent = `${day2Score}/3`;
+      let badge = 'RANK A • LULUS MEMUASKAN', title = '🌟 PEJUANG TRIGONOMETRI!', jajan = 'Aman & Lulus!', desc = 'Hebat! Maruko menguasai sinus-kosinus serta penerapannya pada bianglala, pasang-surut laut, dan ayunan!', mood = 'happy';
+      if (isRemedialScore()) {
+        document.getElementById('scold-title').textContent = '💢 PERLU REMIDI & LATIHAN ULANG!! 💢';
+        document.getElementById('scold-layer').style.display = 'block';
+        badge = 'REMIDI • PERLU BELAJAR LAGI'; title = '😭 MARUKO KENA REMIDI'; jajan = 'Wajib Remidi'; desc = 'Karena masih banyak kesalahan, Maruko menyesal dan harus ikut belajar tambahan bersama Tamae dan Hanawa!'; mood = 'crying';
+      } else if (grand === 9) {
+        badge = 'RANK S • NILAI 100%'; title = '🏆 MASTER GELOMBANG TRIGONOMETRI!'; jajan = 'Sempurna 9/9!'; desc = 'Luar biasa! Seluruh soal Hari 1 (6/6) dan penerapan Hari 2 (3/3) dikuasai 100% sempurna!';
+      }
+      document.getElementById('rep-badge').textContent = badge;
+      document.getElementById('rep-title').textContent = title;
+      document.getElementById('rep-jajan').textContent = jajan;
+      document.getElementById('rep-desc').textContent = desc;
+      document.getElementById('rep-art').innerHTML = svgChar('Maruko', mood);
+      setDlg('Kartu rapor 2 hari belajar sudah keluar! Tekan "Lanjut ke Kelas ▶" untuk mengobrol bersama Tamae dan Hanawa!');
+      updatePrevBtn();
+    }
+
+    const FRIENDS_SUCCESS = [
+      { who: 'Tamae', ico: '👓', color: 'bg-[#0B435E]', mood: 'happy', bubble: 'Maruko! Seru sekali ya menerapkan trigonometri!', text: 'Tamae: "Selamat pagi, Maruko! Setelah belajar di Hari 1 dan mencoba soal bianglala, pasang-surut laut, dan ayunan di Hari 2, kamu sudah paham kan?"' },
+      { who: 'Maruko', ico: '😄', color: 'bg-[#E63946]', mood: 'happy', bubble: 'Hehehe! Sekarang aku paham banget lho!', text: 'Maruko: "Hehehe, tentu saja! Sekarang aku paham cara mencari amplitudo |A|, periode 360°/|k|, nilai maksimum-minimum, sampai penerapannya di kehidupan sehari-hari!"' },
+      { who: 'Hanawa', ico: '🌹', color: 'bg-[#2563EB]', mood: 'happy', bubble: 'Hey, Baby! Yuk mampir ke Toko Permen Dagashiya bersama!', text: 'Hanawa: "Hey, Baby! Perkembanganmu luar biasa, Maruko! Sebagai hadiah kerja keras kita selama 2 hari ini, ayo kita bertiga mampir ke Toko Permen Dagashiya!"' }
+    ];
+    const FRIENDS_REMEDIAL = [
+      { who: 'Maruko', ico: '😭', color: 'bg-[#E63946]', mood: 'crying', bubble: 'Huhu... Aku nyesel kemarin malas di kotatsu...', text: 'Maruko: "Huhu... Aku nyesel banget kemarin sempat malas-malasan di kotatsu sehingga masih banyak salah sampai kena remidi..."' },
+      { who: 'Tamae', ico: '👓', color: 'bg-[#0B435E]', mood: 'crying', bubble: 'Jangan sedih terus, Maruko... Aku temani belajar!', text: 'Tamae: "Sudah jangan menangis terus, Maruko... Yang penting kamu mau belajar. Nanti aku temani mengulang materi amplitudo dan periode sampai kamu paham!"' },
+      { who: 'Hanawa', ico: '🌹', color: 'bg-[#2563EB]', mood: 'happy', bubble: 'Hey, Baby! Ayo kita bertiga ke Dagashiya dulu!', text: 'Hanawa: "Hey, Baby! Jangan berkecil hati, Maruko! Aku dan Tamae siap membantumu belajar! Sekarang ayo kita bertiga mampir ke Toko Permen Dagashiya untuk menghiburmu!"' }
+    ];
+    let friendScript = FRIENDS_SUCCESS;
+
+    function beginFriends() {
+      game.phase = 'friends'; game.friendIdx = 0;
+      renderFriendStep();
+    }
+
+    function renderFriendStep() {
+      document.getElementById('scold-layer').style.display = 'none';
+      document.getElementById('report-panel').style.display = 'none';
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Epilog Kelas';
+      document.getElementById('bg-layer').innerHTML = svgBg('school');
+      friendScript = isRemedialScore() ? FRIENDS_REMEDIAL : FRIENDS_SUCCESS;
+      const f = friendScript[game.friendIdx];
+      document.getElementById('scene-tag').textContent = `Obrolan Kelas (${game.friendIdx + 1}/${friendScript.length})`;
+      setSpeaker(f.who, f.ico, f.color);
+      document.getElementById('char-bubble').textContent = f.bubble;
+      setDlg(f.text);
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-72 h-36 sm:w-80 sm:h-40 anim-bob';
+      sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-0.5"><div class="w-1/3 h-[92%]">${svgChar('Tamae', 'happy')}</div><div class="w-1/3 h-full">${svgChar('Maruko', f.mood)}</div><div class="w-1/3 h-[94%]">${svgChar('Hanawa', 'happy')}</div></div>`;
+      document.getElementById('btn-next').textContent = game.friendIdx === friendScript.length - 1 ? 'Mampir ke Toko Permen 🍬' : 'Lanjut ▶';
+      updatePrevBtn();
+    }
+
+    // =========================================================================
+    // 6. DAGASHIYA CANDY SHOP WITH TAMAE, HANAWA & MARUKO
+    // =========================================================================
+    const CANDY_CATALOG = [
+      { name: 'Cokelat Koin Emas', icon: '🪙', cost: 1, reaction: 'Hanawa: "Hey, Baby! Cokelat koin emas pilihan klasik yang berkelas!"' },
+      { name: 'Permen Konpeito', icon: '🍬', cost: 2, reaction: 'Tamae: "Wah, permen bintang warna-warni! Manis sekali lho, Maruko!"' },
+      { name: 'Limun Ramune Segar', icon: '🥤', cost: 3, reaction: 'Hanawa: "Segarnya limun Ramune memang juara setelah berpikir keras!"' },
+      { name: 'Puding Karamel', icon: '🍮', cost: 5, reaction: 'Tamae & Maruko: "Yeyyy! Puding karamel spesial favorit kita semua!"' }
+    ];
+    let candyBag = [];
+
+    function beginCandyIntro() {
+      game.phase = 'candy_intro';
+      document.getElementById('hud-act').textContent = 'Dagashiya';
+      document.getElementById('scene-tag').textContent = 'Dagashiya • Tamae & Hanawa Ikut!';
+      document.getElementById('bg-layer').innerHTML = svgBg('candy');
+      setSpeaker('Kakek, Tamae & Hanawa', '🍬', 'bg-[#D97706]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-80 h-36 sm:w-88 sm:h-40 anim-bob';
+      sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-0.5"><div class="w-1/4 h-[94%]">${svgChar('Grandpa', 'happy')}</div><div class="w-1/4 h-[90%]">${svgChar('Tamae', 'happy')}</div><div class="w-1/4 h-full">${svgChar('Maruko', isRemedialScore() ? 'crying' : 'happy')}</div><div class="w-1/4 h-[92%]">${svgChar('Hanawa', 'happy')}</div></div>`;
+      if (mikanCount <= 0 && candyBag.length === 0) { mikanCount = 2; updateHud(); }
+      document.getElementById('char-bubble').textContent = `Tamae & Hanawa menemani Maruko menukar ${mikanCount} 🍊!`;
+      setDlg(`Kakek Penjual Permen: "Selamat datang di Dagashiya, Maruko, Tamae, dan Hanawa! Ayo tukarkan ${mikanCount} 🍊 Jeruk Mikan dengan permen kesukaan kalian!"`);
+      const nb = document.getElementById('btn-next'); nb.style.display = 'inline-block'; nb.textContent = 'Pilih Permen Bersama 🍬';
+      updatePrevBtn();
+    }
+
+    function launchCandyShop() {
+      game.phase = 'candy_shop';
+      document.getElementById('stage-char').style.display = 'none';
+      document.getElementById('candy-panel').style.display = 'flex';
+      document.getElementById('candy-cast').innerHTML = `<div class="w-12 h-14">${svgChar('Grandpa', 'happy')}</div><div class="w-12 h-14">${svgChar('Tamae', 'happy')}</div><div class="w-12 h-14">${svgChar('Maruko', 'happy')}</div><div class="w-12 h-14">${svgChar('Hanawa', 'happy')}</div>`;
+      setSpeaker('Maruko, Tamae & Hanawa', '🍬', 'bg-[#E63946]');
+      setDlg('Tamae: "Ayo Maruko, pilih permen yang mau ditukar dengan stok 🍊 Jeruk Mikanmu!"');
+      document.getElementById('btn-next').textContent = 'Selesai Belanja & Lanjut ▶';
+      renderCandyGrid();
+      updatePrevBtn();
+    }
+
+    function renderCandyGrid() {
+      document.getElementById('candy-mikan').textContent = mikanCount; updateHud();
+      const grid = document.getElementById('candy-grid'); grid.innerHTML = '';
+      CANDY_CATALOG.forEach(item => {
+        const ok = mikanCount >= item.cost, b = document.createElement('button'); b.type = 'button';
+        b.className = `btn-3d flex items-center justify-between gap-1.5 p-2 rounded-2xl border-2 border-[#3E2723] text-left cursor-pointer ${ok ? 'bg-white hover:bg-[#FFD166]/60' : 'bg-stone-200 opacity-75'}`;
+        b.innerHTML = `<div class="flex items-center gap-1.5 min-w-0"><span class="text-xl">${item.icon}</span><div class="min-w-0"><div class="font-display font-bold text-[11px] text-[#3E2723] truncate">${item.name}</div><div class="text-[10px] font-extrabold text-[#D97706]">${item.cost} 🍊</div></div></div><span class="font-display font-bold text-[10px] px-2 py-1 rounded-xl border border-[#3E2723] ${ok ? 'bg-[#2A9D8F] text-white' : 'bg-stone-300 text-stone-600'}">Tukar</span>`;
+        b.onclick = () => {
+          if (mikanCount < item.cost) { setDlg(`Tamae: "Stok jeruk kita sisa ${mikanCount} 🍊, belum cukup untuk ${item.name}!"`); return; }
+          mikanCount -= item.cost; candyBag.push(item);
+          setDlg(`Yeyy! ${item.icon} ${item.name} didapat! ${item.reaction} (Sisa: ${mikanCount} 🍊)`);
+          renderCandyGrid();
+        };
+        grid.appendChild(b);
+      });
+      document.getElementById('candy-bag').textContent = candyBag.length ? candyBag.map(c => c.icon + ' ' + c.name).join(', ') : 'Belum ada permen';
+    }
+
+    function finishCandyShop() {
+      game.phase = 'candy_outro';
+      document.getElementById('candy-panel').style.display = 'none';
+      document.getElementById('stage-char').style.display = 'flex';
+      setSpeaker('Maruko, Tamae & Hanawa', '😆', 'bg-[#E63946]');
+      const sp = document.getElementById('char-sprite');
+      sp.className = 'w-72 h-36 sm:w-80 sm:h-40 anim-bob';
+      sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-0.5"><div class="w-1/3 h-[92%]">${svgChar('Tamae', 'happy')}</div><div class="w-1/3 h-full">${svgChar('Maruko', 'happy')}</div><div class="w-1/3 h-[94%]">${svgChar('Hanawa', 'happy')}</div></div>`;
+      document.getElementById('char-bubble').textContent = candyBag.length ? `Seru jajan bareng Tamae & Hanawa! ${candyBag.map(c => c.icon).join(' ')}` : 'Terima kasih sudah menemani ke Dagashiya, Tamae & Hanawa! 🍊';
+      setDlg('Maruko: "Arigato, Kakek, Tamae, dan Hanawa! Belajar fungsi trigonometri sambil jajan bareng teman-teman seru banget!"');
+      document.getElementById('btn-next').textContent = 'Lihat Kesimpulan Materi 📘';
+      updatePrevBtn();
+    }
+
+    function showMaterialSummary() {
+      game.phase = 'summary';
+      document.getElementById('stage-char').style.display = 'none';
+      document.getElementById('summary-panel').style.display = 'block';
+      document.getElementById('hud-act').textContent = 'Kesimpulan';
+      document.getElementById('scene-tag').textContent = 'Rangkuman Fungsi Trigonometri';
+      setSpeaker('Catatan Belajar', '📘', 'bg-[#2A9D8F]');
+      setDlg('Berikut kesimpulan materi Fungsi Trigonometri (satuan derajat dengan variabel x) yang telah dipelajari bersama Maruko. Tekan "Lanjut ke Penutup ▶" untuk melihat pesan akhir!');
+      document.getElementById('btn-next').textContent = 'Lanjut ke Penutup ▶';
+      updatePrevBtn();
+    }
+
+    // =========================================================================
+    // 7. SPECIAL ENDING SCENE (WITH CRYING MARUKO WARNING IF REMEDIAL)
+    // =========================================================================
+    function beginOcEnding() {
+      game.phase = 'oc'; game.ocIdx = 0;
+      document.getElementById('summary-panel').style.display = 'none';
+      document.getElementById('stage-char').style.display = 'flex';
+      document.getElementById('hud-act').textContent = 'Penutup';
+      document.getElementById('bg-layer').innerHTML = svgBg('park');
+      document.getElementById('teacher-box').style.display = 'flex';
+      renderOcStep();
+    }
+
+    function buildAnggunSpeech() {
+      const guru = document.getElementById('teacher-name').value.trim() || 'Bapak Guru';
+      return `Selamat telah menyelesaikan game ini sekaligus membantu Maruko! Projek mini game ini saya buat karena remedial matematika lanjut. Untuk ${guru}, terimakasih banyak, pak! Semoga projek ini dapat membantu nilai saya yang kurang aman.`;
+    }
+    function refreshTeacherMsg() { if (game.phase === 'oc' && game.ocIdx === 0) setDlg(buildAnggunSpeech()); }
+    function copyClosingText() {
+      const rem = isRemedialScore();
+      const marukoLine = rem
+        ? 'Maruko (menangis): "Makanya teman-teman jangan malas belajar fungsi trigonometri seperti aku ya, aku menderita banget tau!"'
+        : 'Maruko: "Semoga nilainya Anggun aman ya, pak! Arigato karena sudah mengajarkan anggun fungsi trigonometri!"';
+      const ta = document.createElement('textarea');
+      ta.value = `OC Anggun: "${buildAnggunSpeech()}"\n${marukoLine}`;
+      ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); const b = document.getElementById('btn-copy'); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin 📋', 1600); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function renderOcStep() {
+      const rem = isRemedialScore();
+      const sp = document.getElementById('char-sprite');
+      if (game.ocIdx === 0) {
+        document.getElementById('scene-tag').textContent = 'Special Ending • OC Anggun (1/2)';
+        setSpeaker('Anggun (OC SMA)', '🎀', 'bg-[#E63946]');
+        sp.className = 'w-64 h-36 sm:w-72 sm:h-40 anim-bob';
+        sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-1"><div class="w-1/2 h-full">${svgChar('Anggun', 'happy')}</div><div class="w-1/2 h-[92%]">${svgChar('Maruko', rem ? 'crying' : 'happy')}</div></div>`;
+        document.getElementById('char-bubble').textContent = 'Terimakasih banyak, pak! Semoga nilai saya aman~ ✨';
+        setDlg(buildAnggunSpeech());
+        document.getElementById('btn-next').textContent = 'Lanjut ▶';
+      } else if (rem) {
+        document.getElementById('scene-tag').textContent = 'Special Ending • Pesan Maruko (2/2)';
+        setSpeaker('Maruko (Menangis)', '😭', 'bg-[#E63946]');
+        sp.className = 'w-64 h-36 sm:w-72 sm:h-40 anim-shake';
+        sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-1"><div class="w-1/2 h-full">${svgChar('Anggun', 'happy')}</div><div class="w-1/2 h-[92%]">${svgChar('Maruko', 'crying')}</div></div>`;
+        document.getElementById('char-bubble').textContent = 'Huaaa... Jangan malas belajar seperti aku ya!! 😭';
+        setDlg('Maruko (menangis): "Makanya teman-teman jangan malas belajar fungsi trigonometri seperti aku ya, aku menderita banget tau!"');
+        document.getElementById('btn-next').textContent = 'Ulangi Cerita dari Awal 🔄';
+      } else {
+        document.getElementById('scene-tag').textContent = 'Special Ending • Maruko (2/2)';
+        setSpeaker('Maruko', '🌸', 'bg-[#2A9D8F]');
+        sp.className = 'w-64 h-36 sm:w-72 sm:h-40 anim-bob';
+        sp.innerHTML = `<div class="w-full h-full flex items-end justify-center gap-1"><div class="w-1/2 h-full">${svgChar('Anggun', 'happy')}</div><div class="w-1/2 h-[92%]">${svgChar('Maruko', 'happy')}</div></div>`;
+        document.getElementById('char-bubble').textContent = 'Arigato, pak! Semoga nilainya Anggun aman ya! 🌸';
+        setDlg('Semoga nilainya Anggun aman ya, pak! Arigato karena sudah mengajarkan anggun fungsi trigonometri!');
+        document.getElementById('btn-next').textContent = 'Ulangi Cerita dari Awal 🔄';
+      }
+      updatePrevBtn();
+    }
+
+    // =========================================================================
+    // 8. GLOBAL NAVIGATION & TOUCH EVENTS
+    // =========================================================================
+    function nextStep() {
+      if (game.phase === 'start') {
+        startStory();
+        return;
+      }
+      if (game.phase === 'oc' && game.ocIdx === 1) {
+        restartAll();
+        return;
+      }
+      pushHistory();
+
+      if (game.phase === 'main') {
+        if (game.mgCleared) { game.mgCleared = false; game.step++; renderMain(); return; }
+        game.onExplain = false; game.step++;
+        if (game.step < ACT1_STEPS.length) renderMain(); else beginExam();
+        return;
+      }
+      if (game.phase === 'exam_intro') { renderExamQ(); return; }
+      if (game.phase === 'exam_q' && game.onExplain) { game.onExplain = false; game.examIdx++; if (game.examIdx < EXAM_LIST.length) renderExamQ(); else beginHome(); return; }
+      if (game.phase === 'home') { game.homeIdx++; if (game.homeIdx < homeScript.length) renderHomeStep(); else if (game.goMarket) beginMarket(); else beginDay2Intro(); return; }
+      if (game.phase === 'market_intro') { renderMarketQ(); return; }
+      if (game.phase === 'market_q' && game.onExplain) { game.onExplain = false; game.marketIdx++; if (game.marketIdx < MARKET_LIST.length) renderMarketQ(); else beginDay2Intro(); return; }
+      if (game.phase === 'day2_intro') { renderDay2Q(); return; }
+      if (game.phase === 'day2_q' && game.onExplain) { game.onExplain = false; game.day2Idx++; if (game.day2Idx < DAY2_LIST.length) renderDay2Q(); else showReport(); return; }
+      if (game.phase === 'report') { beginFriends(); return; }
+      if (game.phase === 'friends') { game.friendIdx++; if (game.friendIdx < friendScript.length) renderFriendStep(); else beginCandyIntro(); return; }
+      if (game.phase === 'candy_intro') { launchCandyShop(); return; }
+      if (game.phase === 'candy_shop') { finishCandyShop(); return; }
+      if (game.phase === 'candy_outro') { showMaterialSummary(); return; }
+      if (game.phase === 'summary') { beginOcEnding(); return; }
+      if (game.phase === 'oc' && game.ocIdx === 0) { game.ocIdx = 1; renderOcStep(); }
+    }
+
+    function tapDialogue() { const nb = document.getElementById('btn-next'); if (nb && nb.style.display !== 'none') nextStep(); }
+    function startStory() { restartAll(); }
+
+    function restartAll() {
+      hideMiniGames(); hideEqCurve(); hideExplanation();
+      ['start-overlay', 'scold-layer', 'report-panel', 'summary-panel', 'teacher-box'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+      document.getElementById('stage-char').style.display = 'flex';
+      game = { phase: 'main', step: 0, examIdx: 0, homeIdx: 0, marketIdx: 0, day2Idx: 0, friendIdx: 0, ocIdx: 0, onExplain: false, mgCleared: false, goMarket: false };
+      sunScore = 0; examScore = 0; marketScore = 0; day2Score = 0; mikanCount = 0; candyBag = [];
+      historyStack = []; userAnswers = {};
+      updateHud(); renderMain();
+    }
+
+    document.getElementById('start-art').innerHTML = svgChar('Maruko', 'lazy');
+    document.getElementById('bg-layer').innerHTML = svgBg('kotatsu');
+    document.getElementById('char-sprite').innerHTML = svgChar('Maruko', 'lazy');
+
+    (function () {
+      const c = document.getElementById('mg2-canvas');
+      const mv = x => { if (!mg2State.running) return; const r = c.getBoundingClientRect(); if (r.width > 0) document.getElementById('mg2-pos').value = Math.max(10, Math.min(90, Math.round(((x - r.left) / r.width) * 100))); };
+      c.addEventListener('mousedown', e => mv(e.clientX));
+      c.addEventListener('mousemove', e => { if (e.buttons === 1) mv(e.clientX); });
+      c.addEventListener('touchstart', e => { if (e.touches[0]) mv(e.touches[0].clientX); }, { passive: true });
+      c.addEventListener('touchmove', e => { if (e.touches[0]) mv(e.touches[0].clientX); }, { passive: true });
+    })();
+  </script>
+</body>
+</html>
